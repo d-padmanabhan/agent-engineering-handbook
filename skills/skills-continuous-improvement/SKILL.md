@@ -41,7 +41,8 @@ Review both layers:
 Prioritize skills with paired rules first:
 
 - Python rule (`${HANDBOOK_ROOT}/rules/200-python.mdc`) ↔ Python skill (`${HANDBOOK_ROOT}/skills/python-development/SKILL.md`)
-- Go rule (`${HANDBOOK_ROOT}/rules/210-go.mdc`) ↔ Go/Rust skill (`${HANDBOOK_ROOT}/skills/go-rust-systems/SKILL.md`)
+- Go rule (`${HANDBOOK_ROOT}/rules/210-go.mdc`) ↔ Go skill (`${HANDBOOK_ROOT}/skills/golang/SKILL.md`)
+- Rust rule (`${HANDBOOK_ROOT}/rules/220-rust.mdc`) ↔ Rust skill (`${HANDBOOK_ROOT}/skills/rust/SKILL.md`)
 - JavaScript and TypeScript rule (`${HANDBOOK_ROOT}/rules/225-javascript-typescript.mdc`) ↔ TypeScript/JavaScript skill (`${HANDBOOK_ROOT}/skills/typescript-javascript/SKILL.md`)
 - Bash rule (`${HANDBOOK_ROOT}/rules/140-bash.mdc`) ↔ Bash skill (`${HANDBOOK_ROOT}/skills/bash-shell-scripting/SKILL.md`) and scripting automation skill (`${HANDBOOK_ROOT}/skills/scripting-automation/SKILL.md`)
 - Cloudflare rule (`${HANDBOOK_ROOT}/rules/400-cloudflare.mdc`) / Cloudflare Workers rule (`${HANDBOOK_ROOT}/rules/401-cloudflare-workers.mdc`) / Cloudflare WAF rule (`${HANDBOOK_ROOT}/rules/405-cloudflare-waf-rules.mdc`) ↔ Cloudflare skills

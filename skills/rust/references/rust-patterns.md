@@ -1,6 +1,6 @@
 # Rust Patterns
 
-Public library APIs follow the Rust documentation contract (`${HANDBOOK_ROOT}/skills/go-rust-systems/references/rust-documentation.md`). Most snippets below use private items so the examples can focus on one language pattern without presenting an undocumented public API.
+Public library APIs follow the Rust documentation contract (`${HANDBOOK_ROOT}/skills/rust/references/rust-documentation.md`). Most snippets below use private items so the examples can focus on one language pattern without presenting an undocumented public API.
 
 ## Ownership & Borrowing
 

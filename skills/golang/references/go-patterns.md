@@ -271,30 +271,28 @@ func processWithCoordination(ctx context.Context, items []Item) error {
     }
 }
 
-//  BAD: Using channel for simple mutual exclusion
-type Counter struct {
-
-func (c *SafeCounter) Inc(key string) {
-    c.mu.Lock()
-    defer c.mu.Unlock()
-    c.count[key]++
-}
-
-func (c *SafeCounter) Get(key string) int {
-    c.mu.RLock()
-    defer c.mu.RUnlock()
-    return c.count[key]
-}
-
-// Channels for communication
-results := make(chan Result, len(items))
+// BAD: Unbounded goroutines (no WaitGroup, limit, or error propagation)
 for _, item := range items {
     go func(item Item) {
+        process(item)
+    }(item)
+}
+
+// GOOD: Fan-out with WaitGroup and bounded result channel
+results := make(chan Result, len(items))
+var wg sync.WaitGroup
+for _, item := range items {
+    wg.Add(1)
+    go func(item Item) {
+        defer wg.Done()
         results <- process(item)
     }(item)
 }
-for range items {
-    result := <-results
+go func() {
+    wg.Wait()
+    close(results)
+}()
+for result := range results {
     handle(result)
 }
 ```
