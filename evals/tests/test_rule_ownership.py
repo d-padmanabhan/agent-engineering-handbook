@@ -14,6 +14,7 @@ RULE_LINE_BUDGETS: dict[str, int] = {
     "140-bash.mdc": 100,
     "160-github-actions.mdc": 150,
     "200-python.mdc": 100,
+    "220-rust.mdc": 100,
     "225-javascript-typescript.mdc": 110,
     "310-security.mdc": 100,
     "320-api-design.mdc": 120,
@@ -27,6 +28,7 @@ SCOPED_RULES: tuple[str, ...] = (
     "140-bash.mdc",
     "160-github-actions.mdc",
     "200-python.mdc",
+    "220-rust.mdc",
     "225-javascript-typescript.mdc",
     "320-api-design.mdc",
     "440-docker.mdc",
@@ -43,6 +45,7 @@ ROUTING_FILES: tuple[Path, ...] = (
     REPOSITORY_ROOT / "skills" / "kubernetes-operator-development" / "SKILL.md",
     REPOSITORY_ROOT / "skills" / "bash-shell-scripting" / "SKILL.md",
     REPOSITORY_ROOT / "skills" / "python-development" / "SKILL.md",
+    REPOSITORY_ROOT / "skills" / "rust" / "SKILL.md",
     REPOSITORY_ROOT / "skills" / "typescript-javascript" / "SKILL.md",
     REPOSITORY_ROOT / "skills" / "agent-workflow" / "SKILL.md",
     REPOSITORY_ROOT / "skills" / "core-engineering" / "SKILL.md",
@@ -97,6 +100,22 @@ class RuleOwnershipTests(unittest.TestCase):
         ):
             with self.subTest(heading=removed_heading):
                 self.assertNotIn(removed_heading, docker_rule)
+
+    def test_rust_rule_contains_gates_not_tutorials(self) -> None:
+        rust_rule: str = (REPOSITORY_ROOT / "rules" / "220-rust.mdc").read_text(encoding="utf-8")
+
+        self.assertIn("${HANDBOOK_ROOT}/skills/rust/SKILL.md", rust_rule)
+        self.assertIn("## Async and Concurrency", rust_rule)
+        self.assertIn("## Public API Documentation (MUST)", rust_rule)
+        for removed_content in (
+            "## Web API with Axum",
+            "## Comprehensive Example Application",
+            "## Troubleshooting & Debugging",
+            "try_lock_timeout",
+            '"/users/:id"',
+        ):
+            with self.subTest(content=removed_content):
+                self.assertNotIn(removed_content, rust_rule)
 
     def test_kubernetes_rule_routes_operator_workflows(self) -> None:
         kubernetes_rule = (REPOSITORY_ROOT / "rules" / "450-kubernetes.mdc").read_text(encoding="utf-8")
