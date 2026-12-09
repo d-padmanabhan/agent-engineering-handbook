@@ -350,7 +350,7 @@ def mutating_git_command(segment: list[str]) -> bool:
         or (subcommand == "checkout" and "--" in arguments)
         or (subcommand == "reset" and "--hard" in arguments)
         or (subcommand == "branch" and any(argument in {"-d", "-D", "--delete"} for argument in arguments))
-        or (subcommand == "worktree" and any(action in arguments for action in {"add", "remove"}))
+        or (subcommand == "worktree" and any(action in arguments for action in ("add", "remove")))
         or forced_clean
     )
 
