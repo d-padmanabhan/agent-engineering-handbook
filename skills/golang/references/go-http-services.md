@@ -76,7 +76,7 @@ Compose logging, request IDs, auth, and metrics on `http.Handler` chains. Prefer
 
 ## Semgrep / review
 
-Several hardening rules are enforced via custom semgrep or pre-commit in `210-go.mdc`; run repo hooks, and do not rely on `golangci-lint` alone for body limits and default client usage.
+The Go rule (`210-go.mdc`) provides a recommended Semgrep configuration and a sample pre-commit hook for several of these hardening rules. They run only in repositories that install them. When they are absent, review body limits and default client usage manually; `golangci-lint` alone does not catch them.
 
 ## Checklist
 

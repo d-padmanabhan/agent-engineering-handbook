@@ -174,6 +174,8 @@ mkdir -p .cursor/skills
 cp -R "${HANDBOOK_ROOT}/skills/." .cursor/skills/
 ```
 
+Copying again does not remove skills the handbook has renamed or deleted. For example, `go-rust-systems` was replaced by `golang` and `rust`, and an old copy still matches Go and Rust tasks. Check old copies for local edits, then delete them (for example, `.cursor/skills/go-rust-systems`).
+
 For Codex-native project discovery, use `.agents/skills/`. Claude Code commonly uses `.claude/skills/`. Verify client-specific installation and precedence against current vendor documentation.
 
 ### Create a Project Rule

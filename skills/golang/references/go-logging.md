@@ -30,7 +30,8 @@ When the service runs on OpenTelemetry, use the `otelslog` bridge and **always**
 ```go
 import "go.opentelemetry.io/contrib/bridges/otelslog"
 
-slog.SetDefault(otelslog.NewLogger("svc", otelslog.WithLoggerProvider(provider)))
+logger := otelslog.NewLogger("svc", otelslog.WithLoggerProvider(provider))
+slog.SetDefault(logger) // affects package-level slog calls; loggers created earlier keep their handler
 logger.InfoContext(ctx, "processing", slog.String("order_id", id))
 ```
 
@@ -67,7 +68,7 @@ Centralize field redaction policy with the observability skill.
 ## CI
 
 ```bash
-go install github.com/go-simpler/sloglint/cmd/sloglint@latest
+go install github.com/go-simpler/sloglint/cmd/sloglint@v0.12.0  # pin; update deliberately
 sloglint -no-mixed-args -static-msg ./...
 ```
 

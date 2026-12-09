@@ -271,23 +271,34 @@ func processWithCoordination(ctx context.Context, items []Item) error {
     }
 }
 
-// BAD: Unbounded goroutines (no WaitGroup, limit, or error propagation)
+// BAD: One goroutine per item with no limit or completion signal
 for _, item := range items {
     go func(item Item) {
         process(item)
     }(item)
 }
 
-// GOOD: Fan-out with WaitGroup and bounded result channel
-results := make(chan Result, len(items))
+// GOOD: A fixed worker pool bounds concurrency; the WaitGroup closes results
+// after every worker finishes. For first-error cancellation, use errgroup with SetLimit.
+const workers = 10
+jobs := make(chan Item)
+results := make(chan Result, workers)
 var wg sync.WaitGroup
-for _, item := range items {
+for range workers {
     wg.Add(1)
-    go func(item Item) {
+    go func() {
         defer wg.Done()
-        results <- process(item)
-    }(item)
+        for item := range jobs {
+            results <- process(item)
+        }
+    }()
 }
+go func() {
+    defer close(jobs)
+    for _, item := range items {
+        jobs <- item
+    }
+}()
 go func() {
     wg.Wait()
     close(results)
