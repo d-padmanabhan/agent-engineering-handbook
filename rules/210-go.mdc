@@ -1904,7 +1904,7 @@ Add `sloglint` to the CI gate so the loosely-typed key-value form cannot silentl
 
 ```bash
 go install go-simpler.org/sloglint/cmd/sloglint@v0.12.0  # pin; update deliberately
-sloglint -kv-only -no-mixed-args ./...    # enforce typed attrs in hot paths
+sloglint -no-mixed-args -static-msg ./...    # reject mixed arguments and computed messages
 ```
 
 Reasonable defaults:
