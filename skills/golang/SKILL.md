@@ -1,20 +1,17 @@
 ---
 name: golang
-description: Idiomatic, secure, production Go — modules, testing, concurrency, HTTP services, slog/OTel, AWS/CLI patterns. Use for .go files, go.mod, go.sum, Makefile, .golangci.yml, or Go APIs, CLIs, Lambdas, and K8s services.
+description: Idiomatic, secure, production Go covering modules, testing, concurrency, HTTP services, slog and OpenTelemetry, and AWS and CLI patterns. Use for .go files, go.mod, go.sum, Makefile, .golangci.yml, or Go APIs, CLIs, Lambdas, and Kubernetes services.
 ---
 
 # Go Engineering
 
-Go portions derived from handbook `go-rust-systems`, restructured for agent workflow (Go only).
+Mandatory Go policy is owned by the Go rule (`${HANDBOOK_ROOT}/rules/210-go.mdc`). This skill owns the agent workflow, verification, and references.
 
 ## Authority (read in this order)
 
-1. **This repo** — `Makefile` / `justfile`, `.golangci.yml`, `.github/workflows/*`, existing `cmd/` layout, error types, test helpers.
-2. **Go rule** — `.cursor/rules/210-go.mdc` if present; else `${HANDBOOK_ROOT}/rules/210-go.mdc` when the Agent Engineering Handbook is installed (`~/.cursor/agent-engineering-handbook`).
-3. **This skill** — fast path, verification, pointers to `references/`.
-4. **Team overlay** — For IAM/IdSec Go (`iam-sdk`, `iam-integrations-go`, Okta adapters), also follow `idsec-foundation-repos` when installed.
-
-Use **relative** links under `references/` in this skill tree. Do not assume `HANDBOOK_ROOT` unless the handbook is on the machine.
+1. **This repository** - `Makefile` or `justfile`, `.golangci.yml`, `.github/workflows/*`, existing `cmd/` layout, error types, and test helpers.
+2. **Go rule** - `${HANDBOOK_ROOT}/rules/210-go.mdc`.
+3. **This skill** - fast path, verification, and the references below.
 
 ## Agent fast path
 
@@ -25,48 +22,47 @@ Use **relative** links under `references/` in this skill tree. Do not assume `HA
 - `context.Context` as the first parameter for I/O and request-scoped work.
 - Accept interfaces at API boundaries; return concrete types unless the repo does otherwise.
 
-### Generation contract (non‑negotiable for new code)
+### Generation contract (non-negotiable for new code)
 
 1. Wiring at the composition root; no hidden globals for `*http.Client`, DB, or loggers.
 2. Errors with `%w`; classify with `errors.Is` / `errors.As`; no panic for normal failures.
 3. No side-effectful `init()` (network, disk, secrets). Test helpers only in `*_test.go`.
 4. Table-driven tests; race-safe code must pass `go test -race ./...`.
-5. Production HTTP: see `references/go-http-services.md` (not `http.ListenAndServe` without timeouts).
+5. Production HTTP: follow [Go HTTP services](references/go-http-services.md); never call `http.ListenAndServe` without server timeouts.
 
 ### Before claiming done
 
-Run the repo’s CI script if it exists; otherwise:
+Run the repository's CI script or make target if one exists. Otherwise, run checks that cover the packages you changed, in check mode so unrelated files are not rewritten:
 
 ```bash
-gofmt -s -w .
-go mod tidy && go mod verify
+gofmt -s -l .                  # list unformatted files; fix only the ones you changed
+go mod tidy -diff              # Go 1.23+; report needed go.mod changes without writing
 go vet ./...
 golangci-lint run
-go test -race -cover ./...
+go test -race -cover ./<changed-packages>/...
 govulncheck ./...
-go install github.com/go-simpler/sloglint/cmd/sloglint@latest
-sloglint -no-mixed-args -static-msg ./...
+sloglint -no-mixed-args -static-msg ./...   # pinned in the repository's tool set, for example sloglint@v0.12.0
 ```
 
-Pin Go toolchain and module versions per repo policy; for upgrades see handbook `skills/core-engineering/references/dependency-and-toolchain-currency.md` when available.
+Pin Go toolchain, module, and tool versions per repository policy. For upgrades, follow the dependency and toolchain currency workflow (`${HANDBOOK_ROOT}/skills/core-engineering/references/dependency-and-toolchain-currency.md`).
 
-### Task → reference map
+### Task to reference map
 
 | Task | Read |
 |------|------|
-| Proverbs, naming, layout, dependencies | `references/go-idioms.md` |
-| Context, errgroup, channels, interfaces, HTTP handlers | `references/go-patterns.md` |
-| Table tests, fuzz, mocks, benchmarks | `references/go-testing.md` |
-| Servers, hardening, graceful shutdown, probes | `references/go-http-services.md` |
-| slog, OTel, backends | `references/go-logging.md` |
-| Profiles, Delve, pprof | `references/go-troubleshooting.md` |
-| Optimize only with evidence | `references/go-performance.md` |
-| AWS SDK v2, Lambda | `references/go-aws-integration.md` |
-| cobra / urfave/cli | `references/go-cli-development.md` |
-| Generics | `references/go-generics.md` |
-| Binaries, Docker, CI, Air | `references/go-deployment.md` |
-| Design patterns | `references/go-design-patterns.md` |
-| Cross-cutting telemetry policy | handbook `observability` skill when installed |
+| Proverbs, naming, layout, dependencies | [Go idioms](references/go-idioms.md) |
+| Context, errgroup, channels, interfaces, HTTP handlers | [Go patterns](references/go-patterns.md) |
+| Table tests, fuzz, mocks, benchmarks | [Go testing](references/go-testing.md) |
+| Servers, hardening, graceful shutdown, probes | [Go HTTP services](references/go-http-services.md) |
+| slog, OpenTelemetry, logging backends | [Go logging](references/go-logging.md) |
+| Profiles, Delve, pprof | [Go troubleshooting](references/go-troubleshooting.md) |
+| Optimize only with evidence | [Go performance](references/go-performance.md) |
+| AWS SDK v2, Lambda | [Go AWS integration](references/go-aws-integration.md) |
+| cobra, urfave/cli | [Go CLI development](references/go-cli-development.md) |
+| Generics | [Go generics](references/go-generics.md) |
+| Binaries, Docker, CI, Air | [Go deployment](references/go-deployment.md) |
+| Design patterns | [Go design patterns](references/go-design-patterns.md) |
+| Cross-cutting telemetry policy | Observability skill (`${HANDBOOK_ROOT}/skills/observability/SKILL.md`) |
 
 ## Essential commands
 
@@ -90,7 +86,11 @@ issues:
   max-same-issues: 0
 ```
 
-Do not use letter grades or `/100` scores as merge gates. Go Report Card is retired; do not weaken lint to chase advisory scores.
+The caps affect how many findings are displayed; they are not quality thresholds. A clean run complements rather than replaces `gofmt`, `go vet`, `go test -race`, coverage evidence, and `govulncheck`.
+
+Use function-level CRAP analysis only when complexity plus low coverage would help prioritize test and refactoring work. Configure a reviewed threshold and treat the result as a hotspot signal, not a project health score or correctness proof.
+
+Do not use letter grades or `/100` scores as merge gates. The hosted Go Report Card service is retired; do not weaken lint to chase advisory scores.
 
 ## Core patterns (short)
 
@@ -121,40 +121,46 @@ func processAll(ctx context.Context, files []string) error {
     g, ctx := errgroup.WithContext(ctx)
     g.SetLimit(10)
     for _, f := range files {
-        f := f
-        g.Go(func() error { return processFile(ctx, f) })
+        g.Go(func() error { return processFile(ctx, f) }) // Go 1.22+ scopes f per iteration
     }
     return g.Wait()
 }
 ```
 
-Channels orchestrate; mutexes protect shared mutable state. See `references/go-patterns.md` for worker pools and backpressure.
+Channels orchestrate; mutexes protect shared mutable state. See [Go patterns](references/go-patterns.md) for worker pools and backpressure.
 
 ### Control flow
 
 Prefer `switch` for multi-way dispatch on one value; keep `if` for errors and two-branch logic. Do not rewrite `errors.Is` / `errors.As` chains into `switch` for style alone.
 
-### Modern stdlib (when repo Go version allows)
+### Modern standard library (when the repository's Go version allows)
 
-Prefer `slices` and `maps` for common slice/map operations; `cmp` / `cmp.Diff` or `go-cmp` for test comparisons when the repo already uses them.
+Prefer `slices` and `maps` for common slice and map operations, and `cmp.Compare` for ordering. Use `go-cmp`'s `cmp.Diff` for test comparisons when the repository already uses it.
 
-### Documentation
+### Documentation Contract
 
-Exported symbols need doc comments starting with the symbol name. Document errors, blocking, concurrency safety, and lifecycle when callers depend on them.
+- Every exported package, type, function, method, constant, and variable has an idiomatic doc comment.
+- A declaration comment starts with the exported identifier so `go doc` associates it correctly.
+- A package comment explains package purpose, scope, and material constraints.
+- Document errors, concurrency safety, ownership, blocking, side effects, and resource lifecycle when they are part of the contract.
+- Do not add comments to obvious unexported helpers or comments that merely restate a signature.
+- Keep comments accurate when behavior changes; stale documentation is a correctness defect.
 
-## Logging default
+See [Go idioms](references/go-idioms.md) for examples.
 
-**Default:** `log/slog` with JSON handler; use `*Context` methods when a `context` is available. Details: `references/go-logging.md`. Firm-wide redaction and pipelines: observability skill.
+## Logging Default
 
-## HTTP / production services
+Use `log/slog` with a JSON handler, and the `*Context` methods when a `context.Context` is available. Details are in [Go logging](references/go-logging.md). Redaction and telemetry pipelines follow the observability skill (`${HANDBOOK_ROOT}/skills/observability/SKILL.md`).
 
-All inbound/outbound HTTP hardening and graceful shutdown: **`references/go-http-services.md`**. Mirror any new hardening rule in `210-go.mdc` if you maintain the handbook (parity workflow).
+## HTTP and Production Services
 
-## Maintain parity with handbook (optional)
+All inbound and outbound HTTP hardening and graceful shutdown are in [Go HTTP services](references/go-http-services.md).
 
-If you contribute back to `agent-engineering-handbook`:
+## Maintaining Rule and Skill Parity
 
-1. Add policy to `rules/210-go.mdc`.
-2. Add detection (semgrep/pre-commit) there.
-3. Summarize in `skills/golang/SKILL.md`.
-4. Update an example under `skills/golang/references/`.
+When you add a Go hardening expectation to the handbook:
+
+1. Add the policy to `rules/210-go.mdc`.
+2. Add detection guidance (semgrep or pre-commit) in the same rule.
+3. Summarize it in this skill.
+4. Update an example under this skill's `references/` directory.

@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
 
-This repository contains 52 Cursor rule files, 80 Agent Skills, 19 custom Cursor commands, and 35 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
+This repository contains 52 Cursor rule files, 81 Agent Skills, 19 custom Cursor commands, and 36 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
 
 The content is organized for progressive disclosure:
 
@@ -367,7 +367,7 @@ The repository currently contains 52 `.mdc` rule files. The following list highl
 
 ## Skill Catalog
 
-The repository currently contains 80 skill packages. Each directory listed below contains a `SKILL.md`.
+The repository currently contains 81 skill packages. Each directory listed below contains a `SKILL.md`.
 
 ### Engineering and Languages
 
@@ -478,7 +478,7 @@ An AWS skills installer adds and updates these skills through the `~/.cursor/ski
 
 ## Skill Evaluation
 
-The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 35 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
+The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 36 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
 
 Current behavioral suites:
 

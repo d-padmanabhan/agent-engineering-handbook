@@ -8,7 +8,7 @@ logger := slog.New(slog.NewJSONHandler(os.Stderr, opts))
 slog.SetDefault(logger)
 ```
 
-`slog.NewJSONHandler` emits one JSON object per line (NDJSON-friendly for containers). When telemetry uses OTLP or another native pipeline, follow the observability skill for transport—not every deployment requires NDJSON files.
+`slog.NewJSONHandler` emits one JSON object per line (NDJSON-friendly for containers). When telemetry uses OTLP or another native pipeline, follow the observability skill for transport; not every deployment requires NDJSON files.
 
 ## Calling conventions (prefer top)
 
@@ -43,7 +43,7 @@ type APIKey string
 func (APIKey) LogValue() slog.Value { return slog.StringValue("REDACTED") }
 ```
 
-Centralize field redaction policy with the observability skill where firm standards apply.
+Centralize field redaction policy with the observability skill.
 
 ## When to change backend
 

@@ -65,10 +65,10 @@ Align `terminationGracePeriodSeconds` and load balancer deregistration with your
 
 ## Health and readiness
 
-- **Liveness** — process up; cheap handler (no dependency checks that can flake).
-- **Readiness** — ready for traffic; check DB/cache only if the platform uses it for routing.
+- **Liveness** - process up; cheap handler (no dependency checks that can flake).
+- **Readiness** - ready for traffic; check DB/cache only if the platform uses it for routing.
 
-Register on the same mux as the app (e.g. `/healthz`, `/readyz`) per team convention.
+Register on the same mux as the app (e.g. `/healthz`, `/readyz`) following the repository's convention.
 
 ## Middleware
 
@@ -76,7 +76,7 @@ Compose logging, request IDs, auth, and metrics on `http.Handler` chains. Prefer
 
 ## Semgrep / review
 
-Several hardening rules are enforced via custom semgrep or pre-commit in `210-go.mdc` — run repo hooks; do not rely on `golangci-lint` alone for body limits and default client usage.
+Several hardening rules are enforced via custom semgrep or pre-commit in `210-go.mdc`; run repo hooks, and do not rely on `golangci-lint` alone for body limits and default client usage.
 
 ## Checklist
 
