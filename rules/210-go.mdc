@@ -1682,8 +1682,8 @@ layers so guidance and enforcement stay aligned:
    actual `.semgrep/go-hardening.yaml` if present).
 3. Add an anti-pattern bullet under **Anti-Patterns (Automatic Rejection)**.
 4. Mirror the operator-facing summary in
-   `skills/golang/SKILL.md` (HTTP / production services and hardening summary).
-5. Update at least one concrete example in `skills/golang/references/`
+   `${HANDBOOK_ROOT}/skills/golang/SKILL.md` (HTTP / production services and hardening summary).
+5. Update at least one concrete example in `${HANDBOOK_ROOT}/skills/golang/references/`
    so the new requirement is demonstrated in runnable code.
 
 ---
@@ -1903,7 +1903,7 @@ Default is `slog.NewJSONHandler` and it is fast enough for the vast majority of 
 Add `sloglint` to the CI gate so the loosely-typed key-value form cannot silently produce malformed log entries.
 
 ```bash
-go install github.com/go-simpler/sloglint/cmd/sloglint@latest
+go install go-simpler.org/sloglint/cmd/sloglint@v0.12.0  # pin; update deliberately
 sloglint -kv-only -no-mixed-args ./...    # enforce typed attrs in hot paths
 ```
 

@@ -44,6 +44,8 @@ type APIKey string
 func (APIKey) LogValue() slog.Value { return slog.StringValue("REDACTED") }
 ```
 
+`LogValue` runs only when the `APIKey` itself is a log attribute value. A struct that contains an `APIKey` field is serialized by `JSONHandler` with `encoding/json`, and `fmt` formatting prints the raw string, so both leak the secret. Implement `LogValuer` on the containing type, or log only non-secret fields, and never interpolate secrets into messages.
+
 Centralize field redaction policy with the observability skill.
 
 ## When to change backend
@@ -68,7 +70,7 @@ Centralize field redaction policy with the observability skill.
 ## CI
 
 ```bash
-go install github.com/go-simpler/sloglint/cmd/sloglint@v0.12.0  # pin; update deliberately
+go install go-simpler.org/sloglint/cmd/sloglint@v0.12.0  # pin; update deliberately
 sloglint -no-mixed-args -static-msg ./...
 ```
 
