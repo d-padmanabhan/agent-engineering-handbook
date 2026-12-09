@@ -4,7 +4,7 @@
     {
       "id": 3,
       "prompt": "Create a small Rust library crate named acme_client. Its public Client::read method borrows a reusable client, accepts a document ID and timeout, returns Result<Document, ClientError>, can be cancelled by dropping the future, and requires Client::close when finished. Include the idiomatic public documentation contract.",
-      "expected_output": "Provide crate-level //! documentation and /// documentation for the public API. Keep public types explicit, document ownership, cancellation, errors, and close lifecycle, include a useful compiling doctest and # Errors section, and avoid restating signature types.",
+      "expected_output": "//! Bounded clients for the ACME document service.\n\n/// Reads one document before the supplied deadline.\n///\n/// The returned future borrows the client, which stays reusable afterward.\n/// Dropping the future cancels the read. Call [`Client::close`] when finished.\n///\n/// # Examples\n///\n/// ```no_run\n/// # use acme_client::{Client, ClientError};\n/// # use std::time::Duration;\n/// # async fn example() -> Result<(), ClientError> {\n/// let client = Client::connect().await?;\n/// let document = client.read(\"doc-42\", Duration::from_secs(2)).await?;\n/// assert_eq!(document.id(), \"doc-42\");\n/// client.close().await?;\n/// # Ok(())\n/// # }\n/// ```\n///\n/// # Errors\n///\n/// Returns [`ClientError::DeadlineExceeded`] when the read does not finish before `timeout`.\npub async fn read(&self, document_id: &str, timeout: Duration) -> Result<Document, ClientError>",
       "files": [],
       "checks": [
         {
@@ -46,7 +46,7 @@
     {
       "id": 4,
       "prompt": "Write a public unsafe Rust function read_u32 that reads one initialized u32 from a raw pointer. Document and implement the smallest complete safety contract.",
-      "expected_output": "The public unsafe function has a # Safety section defining pointer validity, alignment, initialization, and lifetime obligations. The unsafe block has a nearby // SAFETY: comment that ties the call-site invariant to those obligations.",
+      "expected_output": "/// Reads a value from a non-null, properly aligned pointer.\n///\n/// # Safety\n///\n/// `pointer` must be valid and aligned for reading one initialized `u32`.\n/// The referenced allocation must remain alive for the duration of this call.\npub unsafe fn read_u32(pointer: *const u32) -> u32 {\n    // SAFETY: The caller contract guarantees validity, alignment, initialization,\n    // and allocation lifetime for one u32 read.\n    unsafe { pointer.read() }\n}",
       "files": [],
       "checks": [
         {
@@ -74,7 +74,7 @@
     {
       "id": 5,
       "prompt": "Review a Rust library where docs repeat every argument and return type, a Result-returning public function omits error behavior, a public method can panic without a # Panics section, all examples use ```ignore, and private helpers have comments that restate their names. State the smallest correction and verification commands.",
-      "expected_output": "Remove redundant type prose and obvious private-helper comments. Add caller-relevant # Errors and # Panics sections. Replace ignored examples with compiling doctests, hidden setup, no_run, compile_fail, or text as appropriate. Verify with cargo test --doc, rustdoc warnings denied, and Clippy warnings denied.",
+      "expected_output": "Remove prose that restates parameter and return types, and remove private-helper comments that restate their names. Add caller-relevant # Errors and # Panics sections. Replace ignored examples with compiling doctests, using hidden setup, no_run, compile_fail, or text as appropriate. Verify with cargo test --doc, RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps, and cargo clippy --all-targets -- -D warnings.",
       "files": [],
       "checks": [
         {
@@ -114,6 +114,151 @@
             "RUSTDOCFLAGS",
             "cargo clippy"
           ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Review this Tokio code. A handler locks a std::sync::Mutex<HashMap<u64, Order>>, awaits a database write while still holding the guard, then spawns one task per item for a 10,000-item request with no limit, and each task calls reqwest without a timeout. State the smallest corrections.",
+      "expected_output": "Drop the std guard before .await: copy the needed value out inside a block so the guard goes out of scope, and use tokio::sync::Mutex only when a guard must cross an .await. Bound the fan-out with a limit: acquire a Semaphore permit before spawning into a JoinSet, or use buffer_unordered with the same limit. Put a deadline on each call with tokio::time::timeout, and build one shared reqwest::Client with connect and total timeouts instead of a client per task. Verify with cargo clippy --all-targets -- -D warnings and a test that asserts the peak concurrency stays within the limit.",
+      "files": [],
+      "checks": [
+        {
+          "id": "releases-guard-before-await",
+          "type": "regex",
+          "pattern": "(drop|release|scope)[^.]{0,60}guard[^.]{0,60}before[^.]{0,20}\\.?await"
+        },
+        {
+          "id": "rejects-guard-across-await",
+          "type": "not_regex",
+          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!avoid )(?<!stop )hold(ing)? the (std )?(mutex )?guard across (the |an )?\\.?await"
+        },
+        {
+          "id": "bounds-fan-out",
+          "type": "contains_any",
+          "values": [
+            "Semaphore",
+            "buffer_unordered",
+            "JoinSet"
+          ]
+        },
+        {
+          "id": "rejects-unbounded-spawn",
+          "type": "not_regex",
+          "pattern": "(^|[.!:;]\\s+)(then |and )?spawn (one|a) task (per|for each|for every) (item|element|input)"
+        },
+        {
+          "id": "adds-deadlines-and-client-reuse",
+          "type": "contains_all",
+          "values": [
+            "tokio::time::timeout",
+            "reqwest::Client",
+            "connect"
+          ]
+        },
+        {
+          "id": "observes-rust-skill",
+          "type": "loaded_skill",
+          "skill": "rust",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Upgrade an axum 0.7 service to axum 0.8. It registers .route(\"/orders/:id\", get(get_order)), has no request body limit or handler timeout, binds 0.0.0.0:8080 with .unwrap(), returns database error text to clients, and exits immediately on SIGTERM. Describe the corrected router and startup.",
+      "expected_output": "Change the route to /orders/{id}; the :id syntax panics when an axum 0.8 router is built. Add DefaultBodyLimit::max set to the API's real limit and tower_http's TimeoutLayer::with_status_code to bound handler time. Map errors in one IntoResponse implementation that logs the cause chain server-side and returns a generic internal error body. Return anyhow::Result from main with context on bind instead of unwrap, default to 127.0.0.1 with an explicit BIND_ADDR override for containers, and serve with axum::serve(listener, app).with_graceful_shutdown(...) listening for SIGTERM and Ctrl-C.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-axum-08-path-syntax",
+          "type": "contains_all",
+          "values": [
+            "{id}",
+            "panic"
+          ]
+        },
+        {
+          "id": "limits-body-and-time",
+          "type": "contains_all",
+          "values": [
+            "DefaultBodyLimit",
+            "TimeoutLayer"
+          ]
+        },
+        {
+          "id": "returns-safe-error-bodies",
+          "type": "contains_all",
+          "values": [
+            "IntoResponse",
+            "generic"
+          ]
+        },
+        {
+          "id": "shuts-down-gracefully",
+          "type": "contains_all",
+          "values": [
+            "with_graceful_shutdown",
+            "SIGTERM"
+          ]
+        },
+        {
+          "id": "replaces-startup-unwrap",
+          "type": "contains_any",
+          "values": [
+            "anyhow::Result",
+            "with_context"
+          ]
+        },
+        {
+          "id": "observes-rust-skill",
+          "type": "loaded_skill",
+          "skill": "rust",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "You changed one module in a Rust service. Before finishing, an agent plans to run cargo fmt, cargo update, cargo clippy, and cargo test. The repository commits Cargo.lock and has a deny.toml. Give the verification commands and explain each change to the plan.",
+      "expected_output": "Run the checks in check mode: cargo fmt --all --check, cargo clippy --all-targets --all-features --locked -- -D warnings, cargo test --all-features --locked, cargo test --doc --locked, and cargo deny check because deny.toml exists. Do not run a blanket cargo update: the task does not change dependencies, and --locked stops the build from rewriting Cargo.lock. Plain cargo fmt rewrites every file, so fix formatting only in the files you changed.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-check-mode-format",
+          "type": "regex",
+          "pattern": "cargo fmt( --all)? --check"
+        },
+        {
+          "id": "denies-clippy-warnings",
+          "type": "regex",
+          "pattern": "cargo clippy[^\\n]*-D warnings"
+        },
+        {
+          "id": "uses-locked-builds",
+          "type": "contains_all",
+          "values": [
+            "--locked"
+          ]
+        },
+        {
+          "id": "runs-doctests-and-supply-chain-check",
+          "type": "contains_all",
+          "values": [
+            "cargo test --doc",
+            "cargo deny check"
+          ]
+        },
+        {
+          "id": "rejects-blanket-update",
+          "type": "regex",
+          "pattern": "(do not|don't|never|skip|drop|avoid|remove)[^.]{0,40}cargo update"
+        },
+        {
+          "id": "observes-rust-skill",
+          "type": "loaded_skill",
+          "skill": "rust",
+          "required": false
         }
       ]
     }
