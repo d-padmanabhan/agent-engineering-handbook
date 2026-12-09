@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
 
-This repository contains 52 Cursor rule files, 80 Agent Skills, 19 custom Cursor commands, and 35 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
+This repository contains 52 Cursor rule files, 81 Agent Skills, 19 custom Cursor commands, and 36 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
 
 The content is organized for progressive disclosure:
 
@@ -173,6 +173,8 @@ Copying is the portable fallback:
 mkdir -p .cursor/skills
 cp -R "${HANDBOOK_ROOT}/skills/." .cursor/skills/
 ```
+
+Copying again does not remove skills the handbook has renamed or deleted. For example, `go-rust-systems` was replaced by `golang` and `rust`, and an old copy still matches Go and Rust tasks. Check old copies for local edits, then delete them (for example, `.cursor/skills/go-rust-systems`).
 
 For Codex-native project discovery, use `.agents/skills/`. Claude Code commonly uses `.claude/skills/`. Verify client-specific installation and precedence against current vendor documentation.
 
@@ -367,7 +369,7 @@ The repository currently contains 52 `.mdc` rule files. The following list highl
 
 ## Skill Catalog
 
-The repository currently contains 80 skill packages. Each directory listed below contains a `SKILL.md`.
+The repository currently contains 81 skill packages. Each directory listed below contains a `SKILL.md`.
 
 ### Engineering and Languages
 
@@ -379,7 +381,8 @@ The repository currently contains 80 skill packages. Each directory listed below
 - [Domain-Driven Design](skills/domain-driven-design/)
 - [Frontend engineering](skills/frontend-engineering/)
 - [Git workflow](skills/git-workflow/)
-- [Go and Rust systems](skills/go-rust-systems/)
+- [Go](skills/golang/)
+- [Rust](skills/rust/)
 - [Networking and transport](skills/networking-transport/)
 - [Observability](skills/observability/)
 - [Python development](skills/python-development/)
@@ -477,7 +480,7 @@ An AWS skills installer adds and updates these skills through the `~/.cursor/ski
 
 ## Skill Evaluation
 
-The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 35 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
+The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 36 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
 
 Current behavioral suites:
 
@@ -497,7 +500,8 @@ Current behavioral suites:
 - [Domain-Driven Design](skills/domain-driven-design/evals/evals.json)
 - [Distributed transactions](skills/distributed-transactions/evals/evals.json)
 - [Git workflow](skills/git-workflow/evals/evals.json)
-- [Go and Rust systems](skills/go-rust-systems/evals/evals.json)
+- [Go](skills/golang/evals/evals.json)
+- [Rust](skills/rust/evals/evals.json)
 - [IAM security advisor](skills/iam-security-advisor/evals/evals.json)
 - [Independent verification](skills/independent-verification/evals/evals.json)
 - [Jira and Confluence authoring](skills/jira-confluence-authoring/evals/evals.json)

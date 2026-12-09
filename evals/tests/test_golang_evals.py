@@ -1,4 +1,4 @@
-"""Regression tests for Go and Rust systems evals."""
+"""Regression tests for golang skill evals."""
 
 import unittest
 from typing import ClassVar
@@ -10,17 +10,17 @@ from evals.tests.eval_test_support import (
     load_cases,
 )
 
-SKILL_NAME = "go-rust-systems"
+SKILL_NAME = "golang"
 
 
-class GoRustSystemsEvalTests(unittest.TestCase):
+class GolangEvalTests(unittest.TestCase):
     """Ensure aggregate scores cannot replace deterministic Go quality gates."""
 
     cases: ClassVar[dict[int, EvalCase]]
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Load the Go and Rust systems eval cases once."""
+        """Load the golang eval cases once."""
         cls.cases = load_cases(SKILL_NAME)
 
     def failed_checks(self, case_id: int, output: str) -> set[str]:

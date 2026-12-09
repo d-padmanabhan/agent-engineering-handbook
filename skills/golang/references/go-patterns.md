@@ -271,30 +271,39 @@ func processWithCoordination(ctx context.Context, items []Item) error {
     }
 }
 
-//  BAD: Using channel for simple mutual exclusion
-type Counter struct {
-
-func (c *SafeCounter) Inc(key string) {
-    c.mu.Lock()
-    defer c.mu.Unlock()
-    c.count[key]++
-}
-
-func (c *SafeCounter) Get(key string) int {
-    c.mu.RLock()
-    defer c.mu.RUnlock()
-    return c.count[key]
-}
-
-// Channels for communication
-results := make(chan Result, len(items))
+// BAD: One goroutine per item with no limit or completion signal
 for _, item := range items {
     go func(item Item) {
-        results <- process(item)
+        process(item)
     }(item)
 }
-for range items {
-    result := <-results
+
+// GOOD: A fixed worker pool bounds concurrency; the WaitGroup closes results
+// after every worker finishes. For first-error cancellation, use errgroup with SetLimit.
+const workers = 10
+jobs := make(chan Item)
+results := make(chan Result, workers)
+var wg sync.WaitGroup
+for range workers {
+    wg.Add(1)
+    go func() {
+        defer wg.Done()
+        for item := range jobs {
+            results <- process(item)
+        }
+    }()
+}
+go func() {
+    defer close(jobs)
+    for _, item := range items {
+        jobs <- item
+    }
+}()
+go func() {
+    wg.Wait()
+    close(results)
+}()
+for result := range results {
     handle(result)
 }
 ```

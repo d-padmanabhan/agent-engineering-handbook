@@ -71,7 +71,7 @@ fn process_data(data: &[i32]) -> Result<i32, ProcessingError> {
 - Every unsafe block MUST have a nearby `// SAFETY:` comment that states the invariant being upheld.
 - Keep intra-doc links and doctests compiling. Run `cargo test --doc`, build docs with warnings denied, and run Clippy with warnings denied in CI.
 
-Canonical workflow and examples: Rust documentation reference (`${HANDBOOK_ROOT}/skills/go-rust-systems/references/rust-documentation.md`).
+Canonical workflow and examples: Rust documentation reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-documentation.md`).
 
 ---
 
