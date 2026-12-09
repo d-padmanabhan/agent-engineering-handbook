@@ -57,6 +57,40 @@ class RustEvalTests(unittest.TestCase):
 
         self.assertEqual(set(), failed)
 
+    def test_async_mutex_explanation_is_not_penalized(self) -> None:
+        """Allow explaining that a tokio::sync::Mutex guard may cross an await."""
+        failed = self.failed_checks(
+            7,
+            "Drop the std guard before .await by copying the value out of a block. With "
+            "tokio::sync::Mutex, you can hold the guard across an .await when it must stay "
+            "locked. Cap a JoinSet at the limit, wrap each call in tokio::time::timeout, and "
+            "share one reqwest::Client with a connect timeout.",
+        )
+
+        self.assertEqual(set(), failed)
+
+    def test_warning_against_unbounded_spawn_is_not_penalized(self) -> None:
+        """Allow quoting the unbounded pattern as something to avoid."""
+        failed = self.failed_checks(
+            7,
+            "Avoid this pattern: spawn one task per item without a limit. Drop the guard "
+            "before .await, cap a JoinSet at the limit, wrap each call in "
+            "tokio::time::timeout, and share one reqwest::Client with a connect timeout.",
+        )
+
+        self.assertEqual(set(), failed)
+
+    def test_std_guard_across_await_is_still_rejected(self) -> None:
+        """Keep rejecting advice to hold a std mutex guard across an await."""
+        failed = self.failed_checks(
+            7,
+            "Hold the std::sync::MutexGuard across the .await. Drop the guard before .await "
+            "elsewhere, cap a JoinSet at the limit, wrap each call in tokio::time::timeout, "
+            "and share one reqwest::Client with a connect timeout.",
+        )
+
+        self.assertIn("rejects-guard-across-await", failed)
+
     def test_rejects_axum_07_service_shape(self) -> None:
         """Reject keeping 0.7 routes, unwrap startup, leaked errors, and abrupt exit."""
         failed = self.failed_checks(

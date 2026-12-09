@@ -39,7 +39,7 @@ The `json` and `env-filter` features of `tracing-subscriber` are required. Libra
   ```
 
 - Log an error once, where it is handled, with its cause chain: `tracing::error!(error = ?anyhow_error, "request failed")`. Logging at every `?` produces duplicate events.
-- `tower_http::trace::TraceLayer` records one span per HTTP request; see the HTTP services reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-http-services.md`).
+- `tower_http::trace::TraceLayer` records one span per HTTP request. Its default span is created at `debug` and records the full URI, so with the `info` filter above it logs nothing, and at `debug` it can log query-string tokens. Configure an `info` span that records the matched route template instead; see the HTTP services reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-http-services.md`).
 
 For OpenTelemetry export, add the `tracing-opentelemetry` layer to the same registry and configure the exporter from the [OpenTelemetry Rust documentation](https://opentelemetry.io/docs/languages/rust/). Keep the versions of `opentelemetry`, `opentelemetry_sdk`, and `tracing-opentelemetry` aligned as their release notes specify.
 

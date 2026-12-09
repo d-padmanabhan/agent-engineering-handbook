@@ -21,12 +21,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
-use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::http::StatusCode;
+use axum::extract::{DefaultBodyLimit, MatchedPath, Path, State};
+use axum::http::{Request, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use tower_http::timeout::TimeoutLayer;
-use tower_http::trace::TraceLayer;
+use tower_http::trace::{DefaultOnResponse, TraceLayer};
+use tracing::Level;
 
 /// Largest accepted request body, in bytes.
 pub const MAX_BODY_BYTES: usize = 64 * 1024;
@@ -42,7 +43,7 @@ impl AppState {
         // Recovering a poisoned guard is safe here because a single insert cannot leave
         // the map half-updated. The guard is never held across `.await`.
         let mut orders = self.orders.write().unwrap_or_else(PoisonError::into_inner);
-        orders.insert(order.id, order);
+        orders.insert(order.id(), order);
     }
 
     fn get(&self, id: OrderId) -> Option<Order> {
@@ -63,12 +64,24 @@ pub fn router(state: AppState) -> Router {
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(10),
         ))
-        .layer(TraceLayer::new_for_http())
+        .layer(
+            TraceLayer::new_for_http()
+                // Record the route template, not the URI, so query strings and IDs stay out of logs.
+                .make_span_with(|request: &Request<_>| {
+                    let route = request
+                        .extensions()
+                        .get::<MatchedPath>()
+                        .map(MatchedPath::as_str);
+                    tracing::info_span!("request", method = %request.method(), route)
+                })
+                .on_response(DefaultOnResponse::new().level(Level::INFO)),
+        )
 }
 ```
 
 - `DefaultBodyLimit::max` bounds what body extractors such as `Json` and `Bytes` will read. `axum` defaults to 2 MB; set the limit to what the API actually accepts. Oversized bodies get `413 Payload Too Large`.
 - `TimeoutLayer::with_status_code` bounds handler time. `TimeoutLayer::new` is deprecated in `tower-http` 0.7.
+- Do not use `TraceLayer::new_for_http()` unchanged. Its default span records the full URI, including query strings that may carry tokens, and it logs at `debug`, so a service filtered at `info` records nothing. The custom span above records the method and the matched route template (`/orders/{id}`), and `DefaultOnResponse` logs each response at `info` with its status and latency.
 - Layers added later wrap earlier ones, so `TraceLayer` here also records requests that time out or exceed the body limit.
 - `State` needs `Clone`. Share mutable data through `Arc` and a lock, or move it into a dedicated task that owns it.
 
@@ -216,7 +229,7 @@ Return `anyhow::Result` from `main` instead of calling `unwrap`, so startup fail
 
 ## Outbound Requests
 
-Build one `reqwest::Client` at startup and clone it; clones share the connection pool. Set a connect timeout, a total timeout, and a redirect limit.
+Build one `reqwest::Client` at startup and clone it; clones share the connection pool. Set a connect timeout, a total timeout, a redirect limit, and a response size limit.
 
 ```rust
 use std::time::Duration;
@@ -257,27 +270,58 @@ pub fn inventory_url(base: &reqwest::Url, sku: &str) -> anyhow::Result<reqwest::
         .context("building inventory URL")
 }
 
+/// Largest inventory response body accepted, in bytes.
+pub const MAX_RESPONSE_BYTES: usize = 16 * 1024;
+
+/// Reads at most `limit` bytes from `response`.
+///
+/// # Errors
+///
+/// Returns an error when the body exceeds `limit` or reading it fails.
+pub async fn read_limited(
+    mut response: reqwest::Response,
+    limit: usize,
+) -> anyhow::Result<Vec<u8>> {
+    // Content-Length rejects honest oversized responses early; the loop enforces the
+    // limit for chunked or mislabeled bodies.
+    if response
+        .content_length()
+        .is_some_and(|length| length > limit as u64)
+    {
+        bail!("response body exceeds {limit} bytes");
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if body.len() + chunk.len() > limit {
+            bail!("response body exceeds {limit} bytes");
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
 /// Fetches the units on hand for `sku` from the inventory service at `base`.
 ///
 /// # Errors
 ///
-/// Returns an error when `sku` is invalid, or when the request fails or returns a
-/// non-success status.
+/// Returns an error when `sku` is invalid, the request fails or returns a
+/// non-success status, or the body exceeds [`MAX_RESPONSE_BYTES`].
 pub async fn fetch_on_hand(
     client: &reqwest::Client,
     base: &reqwest::Url,
     sku: &str,
 ) -> anyhow::Result<u32> {
-    let on_hand = client
+    let response = client
         .get(inventory_url(base, sku)?)
         .send()
         .await?
-        .error_for_status()?
-        .json::<u32>()
-        .await?;
-    Ok(on_hand)
+        .error_for_status()?;
+    let body = read_limited(response, MAX_RESPONSE_BYTES).await?;
+    serde_json::from_slice(&body).context("parsing inventory response")
 }
 ```
+
+`Response::json` and `Response::bytes` read the whole body into memory before parsing, and the timeout bounds only time, not size. Read through a size limit first. Tests against a local `axum` server confirmed that both an oversized response with `Content-Length` and a streamed response without it are rejected.
 
 `Url::join` replaces the last path segment unless the base ends with `/`. With a base of `https://inventory.acme.com/api`, the result is `https://inventory.acme.com/inventory/widget-1`, not `.../api/inventory/widget-1`. Configure base URLs with a trailing slash and keep the URL builder a pure function so it can be unit tested.
 

@@ -36,14 +36,14 @@ Run the repository's CI script or task runner if one exists. Otherwise, run thes
 
 ```bash
 cargo fmt --all --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --all-features --locked
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 cargo test --doc --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
 cargo deny check            # when deny.toml exists; otherwise cargo audit
 ```
 
-Fix formatting only in files you changed. Run `cargo update -p <crate>` only when the task is a dependency change, and review the lockfile diff. Test `--no-default-features` and exclusive feature combinations separately when the crate has them. See the project setup reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-project-setup.md`) for the toolchain, lint, and supply-chain configuration behind these commands.
+Fix formatting only in files you changed. Run `cargo update -p <crate>` only when the task is a dependency change, and review the lockfile diff. When the crate defines features, add `--all-features` to Clippy and tests only if the features are additive; for mutually exclusive features, run each supported combination with `--no-default-features --features <set>`. See the project setup reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-project-setup.md`) for the toolchain, lint, and supply-chain configuration behind these commands.
 
 ### Task to reference map
 

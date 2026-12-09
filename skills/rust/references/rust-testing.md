@@ -176,7 +176,7 @@ Dev-dependencies: `tower` with the `util` feature and `http-body-util`.
 
 ## Benchmarks
 
-Use Criterion with `harness = false` in `Cargo.toml`, and `std::hint::black_box` to keep the optimizer from removing the measured work. Criterion's changelog asks users to switch from `criterion::black_box` to the standard library version.
+Use Criterion with a `[[bench]]` entry and `harness = false` in `Cargo.toml`; the entry's `name` must match the file, so `name = "normalize"` builds `benches/normalize.rs`. Use `std::hint::black_box` to keep the optimizer from removing the measured work. Criterion's changelog asks users to switch from `criterion::black_box` to the standard library version.
 
 ```rust
 use std::hint::black_box;

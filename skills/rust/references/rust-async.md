@@ -18,41 +18,39 @@ Configure worker threads only when measurements show the default (one per CPU co
 
 ## Bounded Concurrency
 
-Never spawn one task per input item without a limit. Acquire a semaphore permit before spawning so the loop itself waits when the limit is reached, and collect results with a `JoinSet`.
+Never spawn one task per input item without a limit. Keep at most `limit` tasks in a `JoinSet`, and when it is full, wait for one to finish before starting the next. Collecting results while scheduling means the first failure stops new work instead of surfacing only after every task has started.
 
 ```rust
-use std::sync::Arc;
-
-use tokio::sync::Semaphore;
+use anyhow::ensure;
 use tokio::task::JoinSet;
 
 /// Runs `fetch` for every ID with at most `limit` calls in flight.
 ///
-/// Results arrive in completion order. Returning early drops the [`JoinSet`],
-/// which aborts the tasks that are still running.
+/// Results arrive in completion order. The first failure stops scheduling, and
+/// returning early drops the [`JoinSet`], which aborts the tasks still running.
 ///
 /// # Errors
 ///
-/// Returns the first fetch error, or an error when a task panics.
+/// Returns an error when `limit` is zero, when a fetch fails, or when a task panics.
 pub async fn fetch_all<F, Fut, T>(ids: Vec<u64>, limit: usize, fetch: F) -> anyhow::Result<Vec<T>>
 where
     F: Fn(u64) -> Fut,
     Fut: Future<Output = anyhow::Result<T>> + Send + 'static,
     T: Send + 'static,
 {
-    let permits = Arc::new(Semaphore::new(limit));
+    ensure!(limit > 0, "concurrency limit must be at least 1");
     let mut tasks = JoinSet::new();
+    let mut results = Vec::with_capacity(ids.len());
     for id in ids {
-        // Acquiring before spawning also stops the loop from queueing unbounded tasks.
-        let permit = Arc::clone(&permits).acquire_owned().await?;
-        let call = fetch(id);
-        tasks.spawn(async move {
-            let _permit = permit;
-            call.await
-        });
+        if tasks.len() >= limit {
+            // Wait for a running task to finish before starting another, so a failure
+            // is seen while scheduling instead of after every task has started.
+            if let Some(joined) = tasks.join_next().await {
+                results.push(joined??);
+            }
+        }
+        tasks.spawn(fetch(id));
     }
-
-    let mut results = Vec::new();
     while let Some(joined) = tasks.join_next().await {
         results.push(joined??);
     }
@@ -60,7 +58,9 @@ where
 }
 ```
 
-`joined??` unwraps two layers: the `JoinError` from a panicked or aborted task, then the task's own `Result`. When the work does not need separate tasks, `futures::stream::iter(ids).map(fetch).buffer_unordered(limit)` bounds concurrency on the current task; `try_buffer_unordered` with `try_collect` stops at the first error.
+- Reject a zero limit up front: with no capacity, nothing can ever run, and a semaphore with zero permits waits forever.
+- `joined??` unwraps two layers: the `JoinError` from a panicked or aborted task, then the task's own `Result`.
+- Use a shared `tokio::sync::Semaphore` instead when the limit spans independent callers, such as a cap on concurrent requests to one upstream across all handlers. When the work does not need separate tasks, `futures::stream::iter(ids).map(fetch).buffer_unordered(limit)` bounds concurrency on the current task; `try_buffer_unordered` with `try_collect` stops at the first error.
 
 ## Deadlines
 

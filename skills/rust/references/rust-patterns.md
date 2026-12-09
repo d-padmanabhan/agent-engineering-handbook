@@ -107,14 +107,34 @@ use uuid::Uuid;
 pub struct OrderId(Uuid);
 
 /// A validated, stored order.
+///
+/// Fields are private so an `Order` can only come from [`CreateOrder::validate`]
+/// and keeps the validated state afterward.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Order {
-    /// Order identifier.
-    pub id: OrderId,
-    /// Normalized customer email address.
-    pub email: String,
-    /// Units ordered, from 1 to 1000.
-    pub quantity: u32,
+    id: OrderId,
+    email: String,
+    quantity: u32,
+}
+
+impl Order {
+    /// Returns the order identifier.
+    #[must_use]
+    pub fn id(&self) -> OrderId {
+        self.id
+    }
+
+    /// Returns the normalized customer email address.
+    #[must_use]
+    pub fn email(&self) -> &str {
+        &self.email
+    }
+
+    /// Returns the units ordered, from 1 to 1000.
+    #[must_use]
+    pub fn quantity(&self) -> u32 {
+        self.quantity
+    }
 }
 
 /// Unvalidated request body for creating an order.
@@ -150,7 +170,7 @@ impl CreateOrder {
 }
 ```
 
-`#[serde(transparent)]` serializes `OrderId` as the bare UUID, which also lets `axum`'s `Path<OrderId>` parse it. `OrderId` cannot be mixed up with other UUIDs at compile time.
+`#[serde(transparent)]` serializes `OrderId` as the bare UUID, which also lets `axum`'s `Path<OrderId>` parse it. `OrderId` cannot be mixed up with other UUIDs at compile time. Private fields with read-only accessors keep the guarantee after validation: code outside the module that tries `order.quantity = 0` fails with E0616.
 
 ## Generics and Traits
 
@@ -220,24 +240,49 @@ use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
 /// A tree node that owns its children and refers weakly to its parent.
+///
+/// Fields are private so every link goes through [`Node::adopt`], which keeps the
+/// structure a tree.
 #[derive(Debug)]
 pub struct Node {
-    /// Value stored in this node.
-    pub value: i32,
-    /// Weak back-reference, so a parent and child do not keep each other alive.
-    pub parent: RefCell<Weak<Node>>,
-    /// Strong references that own the children.
-    pub children: RefCell<Vec<Rc<Node>>>,
+    value: i32,
+    parent: RefCell<Weak<Node>>,
+    children: RefCell<Vec<Rc<Node>>>,
 }
 
 impl Node {
-    /// Attaches `child` to `parent`.
-    pub fn adopt(parent: &Rc<Self>, child: Rc<Self>) {
+    /// Returns the parent, if it is still alive.
+    #[must_use]
+    pub fn parent(&self) -> Option<Rc<Self>> {
+        self.parent.borrow().upgrade()
+    }
+
+    /// Attaches a detached `child` to `parent`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AdoptError::AlreadyAttached`] when `child` has a parent, and
+    /// [`AdoptError::WouldCycle`] when `child` is `parent` or one of its ancestors.
+    pub fn adopt(parent: &Rc<Self>, child: Rc<Self>) -> Result<(), AdoptError> {
+        if child.parent().is_some() {
+            return Err(AdoptError::AlreadyAttached);
+        }
+        // Walk up from `parent`; meeting `child` means the link would close a loop.
+        let mut current = Some(Rc::clone(parent));
+        while let Some(node) = current {
+            if Rc::ptr_eq(&node, &child) {
+                return Err(AdoptError::WouldCycle);
+            }
+            current = node.parent();
+        }
         *child.parent.borrow_mut() = Rc::downgrade(parent);
         parent.children.borrow_mut().push(child);
+        Ok(())
     }
 }
 ```
+
+The `Weak` back-reference only prevents leaks while the links stay a tree. Adopting a node under itself or under one of its descendants creates a strong cycle that leaks, and attaching a child that already has a parent leaves two owners while the back-reference names one. `adopt` rejects both, and private fields keep callers from editing `children` directly.
 
 Making a forward link such as a list's `next` pointer `Weak` does not fix a leak; nothing would own the next node, so it is freed immediately. Use `Arc` and `std::sync::Weak` for the same structure across threads.
 
@@ -253,9 +298,13 @@ The standard library has no timed lock, so prevent deadlocks by design: when cod
 ///
 /// # Errors
 ///
-/// Returns [`TransferError`] for a same-account transfer, insufficient funds, or a
-/// poisoned lock.
+/// Returns [`TransferError`] for a non-positive amount, a same-account transfer,
+/// insufficient funds, a destination overflow, or a poisoned lock. Neither balance
+/// changes when an error is returned.
 pub fn transfer(from: &Account, to: &Account, amount: i64) -> Result<(), TransferError> {
+    if amount <= 0 {
+        return Err(TransferError::InvalidAmount);
+    }
     if from.id == to.id {
         return Err(TransferError::SameAccount);
     }
@@ -272,16 +321,21 @@ pub fn transfer(from: &Account, to: &Account, amount: i64) -> Result<(), Transfe
     } else {
         (&mut *second_guard, &mut *first_guard)
     };
-    if *from_balance < amount {
-        return Err(TransferError::InsufficientFunds);
-    }
-    *from_balance -= amount;
-    *to_balance += amount;
+    // Compute both new balances before changing either, so a failure leaves both intact.
+    let new_from = from_balance
+        .checked_sub(amount)
+        .filter(|balance| *balance >= 0)
+        .ok_or(TransferError::InsufficientFunds)?;
+    let new_to = to_balance
+        .checked_add(amount)
+        .ok_or(TransferError::Overflow)?;
+    *from_balance = new_from;
+    *to_balance = new_to;
     Ok(())
 }
 ```
 
-Rejecting a same-account transfer also prevents locking one mutex twice, which deadlocks or panics. For locks in async code, see the async reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-async.md`).
+Rejecting a same-account transfer also prevents locking one mutex twice, which deadlocks or panics. Rejecting non-positive amounts and checking both results before writing either keep a failed transfer from moving money the wrong way or half-applying: debug builds panic on overflow after the debit, and release builds wrap silently. For locks in async code, see the async reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-async.md`).
 
 ## Performance
 

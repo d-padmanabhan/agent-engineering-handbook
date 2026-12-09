@@ -17,7 +17,8 @@ my-service/
     main.rs         # thin binary: parse configuration, wire dependencies, run
     http.rs         # one module per concern
   tests/            # integration tests against the public API
-  benches/          # Criterion benchmarks
+  benches/
+    normalize.rs    # Criterion benchmark named by [[bench]] below
 ```
 
 Keep `main.rs` thin. Logic in the library crate can be unit tested, integration tested, and reused by additional binaries under `src/bin/`.
@@ -74,6 +75,7 @@ strip = true
 - Use edition 2024 for new crates. It is the `cargo new` default and requires Rust 1.85 or newer.
 - Enable only the `tokio` features the crate uses. `features = ["full"]` compiles more code than most services need.
 - `reqwest` 0.13 uses rustls by default. Add `native-tls` only when the platform requires the system TLS stack.
+- Each `[[bench]]` entry needs a matching file: `name = "normalize"` builds `benches/normalize.rs`, and Cargo fails every command that loads the manifest when the file is missing. Copy the Criterion benchmark from the testing reference (`${HANDBOOK_ROOT}/skills/rust/references/rust-testing.md`) into that file, or delete the `[[bench]]` table and the `criterion` dev-dependency until the crate has a benchmark.
 - The `[lints]` table applies to every target in the package. With CI running `cargo clippy -- -D warnings`, `warn` levels become hard failures.
 
 `clippy.toml` keeps `unwrap` and `expect` available in tests, where a panic is the failure report:
@@ -142,11 +144,15 @@ Run these in check mode so they report problems without rewriting unrelated file
 
 ```bash
 cargo fmt --all --check
-cargo clippy --all-targets --all-features --locked -- -D warnings
-cargo test --all-features --locked
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 cargo test --doc --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
 cargo deny check
 ```
 
-`--all-features` does not prove every feature combination works. Test `--no-default-features` and mutually exclusive features separately when the crate has them.
+When the crate defines features:
+
+- If the features are additive, as Cargo recommends, add `--all-features` to the Clippy and test commands.
+- If some features are mutually exclusive (for example, two TLS backends guarded by `compile_error!`), `--all-features` fails by design. Run Clippy and tests once per supported combination instead, using `--no-default-features --features <set>`.
+- Either way, `--all-features` does not prove that each combination works on its own. Also test `--no-default-features` when the crate supports it.

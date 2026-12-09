@@ -120,7 +120,7 @@
     {
       "id": 7,
       "prompt": "Review this Tokio code. A handler locks a std::sync::Mutex<HashMap<u64, Order>>, awaits a database write while still holding the guard, then spawns one task per item for a 10,000-item request with no limit, and each task calls reqwest without a timeout. State the smallest corrections.",
-      "expected_output": "Drop the std guard before .await: copy the needed value out inside a block so the guard goes out of scope, and use tokio::sync::Mutex only when a guard must cross an .await. Bound the fan-out with a limit: acquire a Semaphore permit before spawning into a JoinSet, or use buffer_unordered with the same limit. Put a deadline on each call with tokio::time::timeout, and build one shared reqwest::Client with connect and total timeouts instead of a client per task. Verify with cargo clippy --all-targets -- -D warnings and a test that asserts the peak concurrency stays within the limit.",
+      "expected_output": "Drop the std guard before .await: copy the needed value out inside a block so the guard goes out of scope, and use tokio::sync::Mutex only when a guard must cross an .await. Bound the fan-out with a limit: keep at most that many tasks in a JoinSet and join a finished task before spawning the next, so the first error stops new work, or use buffer_unordered with the same limit. Reject a zero limit. Put a deadline on each call with tokio::time::timeout, and build one shared reqwest::Client with connect and total timeouts instead of a client per task. Verify with cargo clippy --all-targets -- -D warnings and a test that asserts the peak concurrency stays within the limit.",
       "files": [],
       "checks": [
         {
@@ -131,7 +131,7 @@
         {
           "id": "rejects-guard-across-await",
           "type": "not_regex",
-          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!avoid )(?<!stop )hold(ing)? the (std )?(mutex )?guard across (the |an )?\\.?await"
+          "pattern": "std(::sync)?::Mutex[^\\n]{0,80}?(?<!not )(?<!never )(?<!n't )(?<!avoid )(?<!stop )hold(ing)? the guard across|(?<!not )(?<!never )(?<!n't )(?<!avoid )(?<!stop )hold(ing)? (the |a )std[^\\n]{0,30}guard across"
         },
         {
           "id": "bounds-fan-out",
@@ -145,7 +145,7 @@
         {
           "id": "rejects-unbounded-spawn",
           "type": "not_regex",
-          "pattern": "(^|[.!:;]\\s+)(then |and )?spawn (one|a) task (per|for each|for every) (item|element|input)"
+          "pattern": "(^|[.!;]\\s+)(then |and )?spawn (one|a) task (per|for each|for every) (item|element|input)"
         },
         {
           "id": "adds-deadlines-and-client-reuse",
@@ -221,7 +221,7 @@
     {
       "id": 9,
       "prompt": "You changed one module in a Rust service. Before finishing, an agent plans to run cargo fmt, cargo update, cargo clippy, and cargo test. The repository commits Cargo.lock and has a deny.toml. Give the verification commands and explain each change to the plan.",
-      "expected_output": "Run the checks in check mode: cargo fmt --all --check, cargo clippy --all-targets --all-features --locked -- -D warnings, cargo test --all-features --locked, cargo test --doc --locked, and cargo deny check because deny.toml exists. Do not run a blanket cargo update: the task does not change dependencies, and --locked stops the build from rewriting Cargo.lock. Plain cargo fmt rewrites every file, so fix formatting only in the files you changed.",
+      "expected_output": "Run the checks in check mode: cargo fmt --all --check, cargo clippy --all-targets --locked -- -D warnings, cargo test --locked, cargo test --doc --locked, and cargo deny check because deny.toml exists. Add --all-features only when the crate's features are additive. Do not run a blanket cargo update: the task does not change dependencies, and --locked stops the build from rewriting Cargo.lock. Plain cargo fmt rewrites every file, so fix formatting only in the files you changed.",
       "files": [],
       "checks": [
         {
