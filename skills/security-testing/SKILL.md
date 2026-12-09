@@ -1,6 +1,6 @@
 ---
 name: security-testing
-description: Security best practices (OWASP Top 10) and testing strategies for software development. Covers secure coding, vulnerability prevention, testing pyramid, API design, and observability patterns. Use when reviewing code for security, writing tests, designing APIs, or when asking about security vulnerabilities, testing strategies, logging, or monitoring.
+description: Security best practices (OWASP Top 10) and testing strategies for software development. Covers secure coding, vulnerability prevention, the NIST SSDF and SAFECode secure development lifecycle, vulnerability response and disclosure, testing pyramid, API design, and observability patterns. Use when reviewing code for security, writing tests, designing APIs, planning a secure development program, handling a vulnerability report, or when asking about security vulnerabilities, testing strategies, logging, or monitoring.
 ---
 
 # Security & Testing
@@ -65,10 +65,10 @@ description: Security best practices (OWASP Top 10) and testing strategies for s
 def test_user_creation():
     # Arrange
     user_data = {"name": "Alice", "email": "alice@acme.com"}
-    
+
     # Act
     user = create_user(user_data)
-    
+
     # Assert
     assert user.name == "Alice"
     assert user.email == "alice@acme.com"
@@ -128,6 +128,7 @@ logger.info("User action", extra={
 ## Detailed References
 
 - **OWASP Security**: See [references/owasp-security.md](references/owasp-security.md)
+- **Secure Development Lifecycle**: See [references/secure-development-lifecycle.md](references/secure-development-lifecycle.md) for the NIST SSDF and SAFECode practice map and vulnerability response and disclosure
 - **Identity & Access**: See [references/identity-access.md](references/identity-access.md) for IAM, OIDC/PKCE, SAML/ADFS, PKI, PAM
 - **Testing Strategies**: See [references/testing-strategies.md](references/testing-strategies.md)
 - **API Security Testing**: See [references/api-design.md](references/api-design.md); use the API design skill (`${HANDBOOK_ROOT}/skills/api-design/SKILL.md`) for the canonical interface workflow
