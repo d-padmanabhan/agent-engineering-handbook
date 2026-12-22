@@ -1,0 +1,174 @@
+{
+  "skill_name": "frontend-engineering",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A React app stores API responses in Redux, refetches them from useEffect hooks, and invalidates the cache by hand after mutations. Review the state design.",
+      "expected_output": "This is server state in a global client store, which re-implements caching badly. Move the API data to TanStack Query (or SWR), which handles caching, deduplication, retries, and invalidation after mutations, and delete the useEffect refetch logic. Keep Redux or Zustand only for real cross-route client state, and keep UI-only state local to its component.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-server-state-library",
+          "type": "contains_any",
+          "values": [
+            "TanStack Query",
+            "SWR"
+          ]
+        },
+        {
+          "id": "names-the-state-bucket",
+          "type": "contains_all",
+          "values": [
+            "server state",
+            "invalidat"
+          ]
+        },
+        {
+          "id": "keeps-ui-state-local",
+          "type": "contains_any",
+          "values": [
+            "local",
+            "component state"
+          ]
+        },
+        {
+          "id": "observes-frontend-engineering-skill",
+          "type": "loaded_skill",
+          "skill": "frontend-engineering",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "A team says performance is fine because Lighthouse CI scores 95, but users report slow interactions on mobile. What should they measure and fix?",
+      "expected_output": "A Lighthouse score is a lab floor, not proof of field performance. Add RUM with the web-vitals library, send LCP, INP, and CLS grouped by route and device, and set p75 targets (INP under 200 ms). Slow interactions point to INP: look for long tasks on the main thread, hydration cost on first input, heavy event handlers, and synchronous third-party scripts, and alert when p75 INP regresses.",
+      "files": [],
+      "checks": [
+        {
+          "id": "adds-real-user-monitoring",
+          "type": "contains_all",
+          "values": [
+            "RUM",
+            "web-vitals",
+            "INP"
+          ]
+        },
+        {
+          "id": "sets-percentile-targets",
+          "type": "contains",
+          "value": "p75"
+        },
+        {
+          "id": "debugs-interaction-latency",
+          "type": "contains_any",
+          "values": [
+            "long task",
+            "main thread",
+            "hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A pull request adds a charting library and moment.js, growing the main bundle by 400 KB. The repository has no bundle-size check in CI. Review the change.",
+      "expected_output": "Add a bundle budget per route type, enforced in CI with size-limit or bundlewatch so the PR fails when it grows. Load the charting library with a dynamic import on the route that needs it, and replace moment with date-fns or dayjs. Raise a budget only explicitly, with a written justification, never silently.",
+      "files": [],
+      "checks": [
+        {
+          "id": "enforces-bundle-budget",
+          "type": "contains_any",
+          "values": [
+            "size-limit",
+            "bundlewatch",
+            "bundle budget"
+          ]
+        },
+        {
+          "id": "code-splits-heavy-library",
+          "type": "contains",
+          "value": "dynamic import"
+        },
+        {
+          "id": "replaces-moment",
+          "type": "contains_any",
+          "values": [
+            "date-fns",
+            "dayjs"
+          ]
+        },
+        {
+          "id": "raises-budgets-explicitly",
+          "type": "regex",
+          "pattern": "explicit[^.]{0,40}justification|\\b(never|not|don't|do not)\\b[^.]{0,30}silent"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A design system ships icon-only buttons without labels and custom div-based dropdowns. The team plans an accessibility sprint next quarter. Review the plan.",
+      "expected_output": "Do not defer this to a sprint; make accessibility a CI gate now. Run axe-core in CI on every PR and add eslint-plugin-jsx-a11y. Give icon-only buttons an accessible name with aria-label, replace the div dropdowns with native select elements or a listbox pattern with full keyboard support, and do a manual screen reader pass before release.",
+      "files": [],
+      "checks": [
+        {
+          "id": "gates-accessibility-in-ci",
+          "type": "contains_all",
+          "values": [
+            "axe-core",
+            "CI"
+          ]
+        },
+        {
+          "id": "names-icon-buttons",
+          "type": "contains_any",
+          "values": [
+            "aria-label",
+            "accessible name"
+          ]
+        },
+        {
+          "id": "requires-keyboard-support",
+          "type": "contains",
+          "value": "keyboard"
+        },
+        {
+          "id": "tests-with-screen-reader",
+          "type": "contains",
+          "value": "screen reader"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "A team wants to migrate an authenticated internal SPA dashboard to SSR with server components because they sound modern. There is no SEO requirement, and RUM shows good LCP. Should they migrate?",
+      "expected_output": "Do not migrate on this basis: the dashboard is authenticated, so SEO does not apply, and RUM already shows good LCP. Migration changes routing, data fetching, auth, error boundaries, tests, and CI, so it needs a measured problem such as unfixable LCP or hydration-driven INP. If one appears, pilot one route, measure, and record the decision in an ADR.",
+      "files": [],
+      "checks": [
+        {
+          "id": "declines-unjustified-migration",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|not|no reason)\\b[^.]{0,40}migrat"
+        },
+        {
+          "id": "weighs-seo",
+          "type": "contains",
+          "value": "SEO"
+        },
+        {
+          "id": "pilots-before-committing",
+          "type": "contains_any",
+          "values": [
+            "pilot",
+            "one route"
+          ]
+        },
+        {
+          "id": "records-the-decision",
+          "type": "contains",
+          "value": "ADR"
+        }
+      ]
+    }
+  ]
+}

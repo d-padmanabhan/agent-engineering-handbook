@@ -1,0 +1,179 @@
+{
+  "skill_name": "snowflake",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Thirty minutes ago a DELETE with the wrong predicate removed 40% of ANALYTICS.SALES.ORDERS. Other jobs are still writing to the table. Recover the deleted rows.",
+      "expected_output": "Quantify the blast radius first, and find the DELETE's query ID in query history. Query ANALYTICS.SALES.ORDERS BEFORE(STATEMENT => '<query_id>') to see the lost rows, create a recovery CLONE at that point, and MERGE only the deleted rows back so writes made since then are kept. Confirm DATA_RETENTION_TIME_IN_DAYS still covers the window; Fail-safe is a last resort through Snowflake support, not a recovery plan.",
+      "files": [],
+      "checks": [
+        {
+          "id": "queries-the-past",
+          "type": "contains_any",
+          "values": [
+            "BEFORE(STATEMENT",
+            "AT(OFFSET",
+            "AT(TIMESTAMP"
+          ]
+        },
+        {
+          "id": "isolates-with-clone",
+          "type": "contains",
+          "value": "CLONE"
+        },
+        {
+          "id": "merges-selectively",
+          "type": "contains",
+          "value": "MERGE"
+        },
+        {
+          "id": "treats-fail-safe-as-last-resort",
+          "type": "regex",
+          "pattern": "fail-safe[^.]{0,80}(last resort|support|not self-serve)"
+        },
+        {
+          "id": "observes-snowflake-skill",
+          "type": "loaded_skill",
+          "skill": "snowflake",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Onboard a new analyst by running USE ROLE ACCOUNTADMIN and granting SELECT on every table in the SALES schema directly to her user. Review the approach and give the correct grants.",
+      "expected_output": "Never grant privileges directly to the user; roles hold privileges and users hold roles. Use SECURITYADMIN rather than ACCOUNTADMIN to create an ANALYST role, grant it USAGE on the database and schema and SELECT on all tables plus future grants in the schema (or use a managed access schema), and have USERADMIN grant the role to her user. Start scripts with USE ROLE, and audit new grants from ACCOUNT_USAGE.",
+      "files": [],
+      "checks": [
+        {
+          "id": "rejects-direct-user-grants",
+          "type": "regex",
+          "pattern": "\\b(never|not|don't|do not)\\b[^.]{0,40}(directly to|to (the |a )?user)"
+        },
+        {
+          "id": "grants-through-a-role",
+          "type": "contains_all",
+          "values": [
+            "USAGE",
+            "SELECT"
+          ]
+        },
+        {
+          "id": "covers-future-objects",
+          "type": "contains_any",
+          "values": [
+            "future grants",
+            "FUTURE TABLES",
+            "managed access"
+          ]
+        },
+        {
+          "id": "avoids-accountadmin",
+          "type": "regex",
+          "pattern": "\\b(not|never|don't|do not|avoid|instead of|rather than)\\b[^.]{0,30}ACCOUNTADMIN"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The analysts' warehouse was resized to XL with AUTO_SUSPEND = 0 because some queries were slow, and the bill tripled. Correct the warehouse configuration.",
+      "expected_output": "Set AUTO_SUSPEND = 60 for the interactive warehouse; never 0 in production. Size down, and scale up again only on evidence: double the size only when the query profile shows spilling or queueing for most of the query time. Use a multi-cluster warehouse for concurrency rather than a bigger size, and add a resource monitor with notify and suspend thresholds.",
+      "files": [],
+      "checks": [
+        {
+          "id": "suspends-idle-warehouses",
+          "type": "regex",
+          "pattern": "auto[_ -]suspend[^.]{0,20}60"
+        },
+        {
+          "id": "sizes-on-evidence",
+          "type": "contains_any",
+          "values": [
+            "spill",
+            "queu"
+          ]
+        },
+        {
+          "id": "uses-multi-cluster-for-concurrency",
+          "type": "contains_all",
+          "values": [
+            "multi-cluster",
+            "concurrency"
+          ]
+        },
+        {
+          "id": "adds-resource-monitor",
+          "type": "contains",
+          "value": "resource monitor"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A partner needs daily sales aggregates. The team plans to share the raw ORDERS table, including customer emails, through a direct share and also email a CSV export. Design the share.",
+      "expected_output": "Do not share the raw ORDERS table or send CSV exports. Create a secure view that selects only the aggregate columns the partner needs, with explicit columns and no SELECT *, apply a masking policy to any remaining PII and a row access policy if the share is per tenant, and share the secure view through a direct share (or a reader account if the partner has no Snowflake account). Document the SLA and monitor share usage.",
+      "files": [],
+      "checks": [
+        {
+          "id": "shares-a-secure-view",
+          "type": "contains",
+          "value": "secure view"
+        },
+        {
+          "id": "rejects-raw-table-and-export",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|never|not)\\b[^.]{0,40}(raw|CSV|export)"
+        },
+        {
+          "id": "protects-pii",
+          "type": "contains_any",
+          "values": [
+            "masking policy",
+            "row access policy"
+          ]
+        },
+        {
+          "id": "selects-explicit-columns",
+          "type": "contains_any",
+          "values": [
+            "no SELECT *",
+            "explicit column"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "A task INSERTs every row from a stream into the fact table. Failed runs are retried by hand, which sometimes duplicates rows, and one malformed row aborts the whole run. Make the pipeline safe.",
+      "expected_output": "Replace INSERT with an idempotent MERGE keyed on the stable business key, so a retried run cannot duplicate rows. Route malformed rows to a DLQ table instead of failing the task, and monitor unprocessed stream rows, task failure counts, and ingestion latency with alert thresholds. Where the transformation is declarative, a Dynamic Table with a target lag can replace the stream and task.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-idempotent-merge",
+          "type": "contains_all",
+          "values": [
+            "MERGE",
+            "business key"
+          ]
+        },
+        {
+          "id": "isolates-bad-rows",
+          "type": "contains_any",
+          "values": [
+            "DLQ",
+            "dead-letter",
+            "dead letter"
+          ]
+        },
+        {
+          "id": "monitors-the-pipeline",
+          "type": "contains_any",
+          "values": [
+            "task failure",
+            "monitor"
+          ]
+        }
+      ]
+    }
+  ]
+}

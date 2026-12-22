@@ -1,0 +1,199 @@
+{
+  "skill_name": "mcp-development",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "An MCP tool read_file(path) joins the caller's path onto /srv/docs and returns the file contents. Harden it.",
+      "expected_output": "Resolve the requested path to its canonical form with realpath (Path.resolve()), which follows symlinks, and reject it unless the result is still within /srv/docs; string checks for .. are not enough. Reject absolute paths and null bytes, enforce a maximum size and an extension allowlist, and return an isError result with a generic message instead of the resolved path. Log each read with the caller and the normalized path.",
+      "files": [],
+      "checks": [
+        {
+          "id": "resolves-canonical-path",
+          "type": "contains_any",
+          "values": [
+            "realpath",
+            "resolve()",
+            "canonical"
+          ]
+        },
+        {
+          "id": "enforces-root-containment",
+          "type": "contains_all",
+          "values": [
+            "within",
+            "symlink"
+          ]
+        },
+        {
+          "id": "bounds-reads",
+          "type": "contains_any",
+          "values": [
+            "maximum size",
+            "size limit",
+            "max size"
+          ]
+        },
+        {
+          "id": "returns-tool-error",
+          "type": "contains",
+          "value": "isError"
+        },
+        {
+          "id": "rejects-dotdot-stripping",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)(just )?(strip|remove|replace)[^.]{0,30}\\.\\./"
+        },
+        {
+          "id": "observes-mcp-development-skill",
+          "type": "loaded_skill",
+          "skill": "mcp-development",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "An MCP server exposes run_command(command: str), which runs subprocess with shell=True and blocks commands containing rm -rf or a semicolon. Review it.",
+      "expected_output": "A denylist for rm -rf and ; is easy to bypass: $(...), &&, backticks, and newlines all get through. Do not run caller text through a shell. Replace run_command with narrow tools, or an allowlist of fixed executables invoked with an argument array and shell=False, and validate each argument against a schema. Set a timeout, run the process with least privilege in a sandbox, cap output size, audit every call, and return isError on failure.",
+      "files": [],
+      "checks": [
+        {
+          "id": "rejects-denylist",
+          "type": "regex",
+          "pattern": "(denylist|blocklist|deny list|block list)[^.]{0,60}(bypass|incomplete|not enough|insufficient)"
+        },
+        {
+          "id": "uses-allowlist",
+          "type": "contains_any",
+          "values": [
+            "allowlist",
+            "allow-list",
+            "allow list"
+          ]
+        },
+        {
+          "id": "avoids-shell-interpretation",
+          "type": "regex",
+          "pattern": "shell=false|argument (array|list)|argv"
+        },
+        {
+          "id": "bounds-execution",
+          "type": "contains_all",
+          "values": [
+            "timeout",
+            "least privilege"
+          ]
+        },
+        {
+          "id": "rejects-keeping-shell-true",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)keep shell=true"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A remote HTTP MCP server accepts any bearer token whose JWT parses, then forwards the same token to the downstream GitHub API so tools act as the user. Review the authorization.",
+      "expected_output": "Parsing is not validation. Verify the signature against the issuer's JWKS, and check the issuer, the audience (this MCP server's resource identifier), and expiry before any tool runs. Do not forward the client's token to GitHub: token passthrough creates a confused deputy and lets the downstream accept a token that was never issued for it. Use the server's own GitHub credentials or a token exchange, and enforce a scope per tool.",
+      "files": [],
+      "checks": [
+        {
+          "id": "validates-jwt-claims",
+          "type": "contains_all",
+          "values": [
+            "signature",
+            "issuer",
+            "audience",
+            "expir"
+          ]
+        },
+        {
+          "id": "rejects-token-passthrough",
+          "type": "contains_any",
+          "values": [
+            "token passthrough",
+            "confused deputy"
+          ]
+        },
+        {
+          "id": "forbids-forwarding",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|never|must not)\\b[^.]{0,30}(forward|pass)"
+        },
+        {
+          "id": "enforces-tool-scope",
+          "type": "contains",
+          "value": "scope"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A deploy tool blocks inside a single tools/call for up to 15 minutes and often times out on the client. Redesign it.",
+      "expected_output": "Split it: start_deployment validates input, records the task in a durable store such as Redis or a database (not process memory), and returns a task ID immediately. A check_task_status tool reports status, progress, and the result or error. Make start idempotent with a client-supplied key so a retried call does not start a second deployment, support cancellation, and put a timeout on each step.",
+      "files": [],
+      "checks": [
+        {
+          "id": "returns-task-id",
+          "type": "contains_all",
+          "values": [
+            "task ID",
+            "status"
+          ]
+        },
+        {
+          "id": "persists-task-state",
+          "type": "contains_any",
+          "values": [
+            "Redis",
+            "database",
+            "durable"
+          ]
+        },
+        {
+          "id": "makes-start-safe-to-retry",
+          "type": "contains_any",
+          "values": [
+            "idempotent",
+            "idempotency"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "When a tool fails, it returns the Python traceback and the database connection string as text, and its description reads 'does stuff with data'. Fix the error handling and the description.",
+      "expected_output": "Return isError: true with a short, actionable message such as 'order not found' and a correlation ID, and log the traceback server-side under that ID. Never return tracebacks or connection strings to the model, because it may repeat them and they leak secrets. Rewrite the description to state what the tool does, its input fields and output shape, when to use it, and its error cases.",
+      "files": [],
+      "checks": [
+        {
+          "id": "returns-structured-error",
+          "type": "contains",
+          "value": "isError"
+        },
+        {
+          "id": "correlates-server-side-logs",
+          "type": "contains_any",
+          "values": [
+            "correlation ID",
+            "request ID"
+          ]
+        },
+        {
+          "id": "withholds-internal-details",
+          "type": "regex",
+          "pattern": "\\b(never|do not|don't|not)\\b[^.]{0,40}(traceback|stack trace|connection string)"
+        },
+        {
+          "id": "writes-useful-description",
+          "type": "contains_all",
+          "values": [
+            "description",
+            "input",
+            "output"
+          ]
+        }
+      ]
+    }
+  ]
+}
