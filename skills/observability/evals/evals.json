@@ -249,14 +249,8 @@
         },
         {
           "id": "bounds-pipeline-resources",
-          "type": "contains_all",
-          "values": [
-            "memory",
-            "disk",
-            "queue",
-            "age",
-            "retry"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*memory)(?=.*disk)(?=.*queue)(?=.*age)(?=.*retr(?:y|ies|ied|ying))"
         },
         {
           "id": "defines-overload-policy",
