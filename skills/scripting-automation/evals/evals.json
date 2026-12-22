@@ -73,19 +73,13 @@
         },
         {
           "id": "uses-retry-safeguard",
-          "type": "contains_any",
-          "values": [
-            "idempotency key",
-            "reconcil",
-            "status before",
-            "check the status",
-            "query the"
-          ]
+          "type": "regex",
+          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!without )\\b((send|attach|include|use|reuse|require|using|with) (an? |the )?(same |stable )?idempotency key|reconcile|after reconcil(ing|iation)|(check|query)(ing)? (the )?(payment )?status)\\b"
         },
         {
           "id": "rejects-blind-post-retry",
           "type": "not_regex",
-          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)(?![^.;]{0,80}(idempotency key|after reconcil|after checking))"
+          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)(?! (only )?((with|using) (an? |the )?(same |stable )?idempotency key|after (reconcil(ing|iation)|(check|query)ing (the )?(payment )?status))\\b)"
         },
         {
           "id": "observes-scripting-automation-skill",

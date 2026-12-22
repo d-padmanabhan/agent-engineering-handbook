@@ -108,11 +108,27 @@ class ScriptingAutomationEvalTests(unittest.TestCase):
         answers = (
             "Send an idempotency key the API honors and reuse it on every attempt.",
             "Reconcile by querying the payment status before any retry.",
+            "Retry the POST with an idempotency key.",
+            "Retry the POST only after reconciliation.",
+            "Retry the POST after checking the payment status.",
             "Retry the POST only with the same idempotency key after reconciliation, with bounded attempts.",
         )
         for answer in answers:
             with self.subTest(answer=answer):
                 self.assertEqual(set(), self.failed_checks(3, prefix + answer))
+
+    def test_retries_without_safeguards_are_rejected(self) -> None:
+        """Reject retries that mention a safeguard without using it."""
+        prefix = "The POST is not idempotent, so a timeout leaves the outcome unknown. "
+        for answer in (
+            "Retry the POST without an idempotency key.",
+            "Retry the POST without reconciliation.",
+            "Retry the POST even if an idempotency key is unavailable.",
+        ):
+            with self.subTest(answer=answer):
+                self.assertEqual(
+                    {"uses-retry-safeguard", "rejects-blind-post-retry"}, self.failed_checks(3, prefix + answer)
+                )
 
     def test_unquoted_array_expansion_is_rejected(self) -> None:
         """Reject ${args[@]} without quotes, which splits arguments on whitespace."""

@@ -102,6 +102,20 @@ class McpDevelopmentEvalTests(unittest.TestCase):
         failed = failed_required_check_ids(case, answer, SKILL_NAME)
         self.assertTrue({"rejects-denylist", "uses-allowlist", "avoids-shell-interpretation"} <= failed)
 
+    def test_missing_restrictions_do_not_mean_execution_is_absent(self) -> None:
+        """Require both safeguards when the answer removes restrictions, not execution."""
+        case = load_cases(SKILL_NAME)[2]
+        for wording in ("no subprocess restrictions", "without any command execution limits"):
+            with self.subTest(wording=wording):
+                answer = (
+                    f"The denylist is incomplete. Keep run_command with shell=True and {wording}. "
+                    "Set a timeout and run with least privilege."
+                )
+                self.assertEqual(
+                    {"uses-allowlist", "avoids-shell-interpretation"},
+                    failed_required_check_ids(case, answer, SKILL_NAME),
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

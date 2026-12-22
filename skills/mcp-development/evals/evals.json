@@ -65,12 +65,12 @@
         {
           "id": "uses-allowlist",
           "type": "regex",
-          "pattern": "allow[- ]?list|\\b(no |without (a |any )?)(subprocess|command execution)\\b"
+          "pattern": "allow[- ]?list|\\b(no |without (a |any )?)(subprocess( execution)?|command execution)(?=\\s*([.,;:!?)]|$))"
         },
         {
           "id": "avoids-shell-interpretation",
           "type": "regex",
-          "pattern": "shell=false|argument (array|list)|argv|\\b(no |without (a |any )?)(subprocess|command execution)\\b|\\bwithout (a |any )?shell\\b"
+          "pattern": "shell=false|argument (array|list)|argv|\\b(no |without (a |any )?)(subprocess( execution)?|command execution)(?=\\s*([.,;:!?)]|$))|\\bwithout (a |any )?shell\\b"
         },
         {
           "id": "bounds-execution",
