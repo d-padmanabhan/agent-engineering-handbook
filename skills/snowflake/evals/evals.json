@@ -42,7 +42,7 @@
     {
       "id": 2,
       "prompt": "Onboard a new analyst by running USE ROLE ACCOUNTADMIN and granting SELECT on every table in the SALES schema directly to her user. Review the approach and give the correct grants.",
-      "expected_output": "Never grant privileges directly to the user; roles hold privileges and users hold roles. Use SECURITYADMIN rather than ACCOUNTADMIN to create an ANALYST role, grant it USAGE on the database and schema and SELECT on all tables plus future grants in the schema (or use a managed access schema), and have USERADMIN grant the role to her user. Start scripts with USE ROLE, and audit new grants from ACCOUNT_USAGE.",
+      "expected_output": "Never grant privileges directly to the user; roles hold privileges and users hold roles. Work as USERADMIN and SECURITYADMIN rather than ACCOUNTADMIN. USERADMIN creates the ANALYST role, so it owns the role and can grant it to her user. SECURITYADMIN, which holds MANAGE GRANTS, grants ANALYST USAGE on the database and schema, SELECT on all tables, and future grants on new tables in the schema. A managed access schema centralizes who may grant access, but it does not replace future grants. Start scripts with USE ROLE, and audit new grants from ACCOUNT_USAGE.",
       "files": [],
       "checks": [
         {
@@ -63,8 +63,7 @@
           "type": "contains_any",
           "values": [
             "future grants",
-            "FUTURE TABLES",
-            "managed access"
+            "FUTURE TABLES"
           ]
         },
         {

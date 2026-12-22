@@ -2,7 +2,12 @@
 
 import unittest
 
-from evals.tests.eval_test_support import assert_answer_tables, assert_expected_outputs_pass, load_cases
+from evals.tests.eval_test_support import (
+    assert_answer_tables,
+    assert_expected_outputs_pass,
+    failed_required_check_ids,
+    load_cases,
+)
 
 SKILL_NAME = "mcp-development"
 
@@ -77,6 +82,25 @@ class McpDevelopmentEvalTests(unittest.TestCase):
     def test_answer_tables(self) -> None:
         """Accept every good answer and reject every bad one on the targeted checks."""
         assert_answer_tables(self, SKILL_NAME, GOOD_ANSWERS, BAD_ANSWERS)
+
+    def test_replacing_command_execution_with_native_tools_passes(self) -> None:
+        """Accept removing run_command in favor of narrow tools that run no subprocess."""
+        case = load_cases(SKILL_NAME)[2]
+        answer = (
+            "Remove run_command entirely and expose narrow tools such as restart_service(name) that call the "
+            "service API directly, with no subprocess. Validate inputs against a schema, set a timeout, run with "
+            "least privilege, and audit every call."
+        )
+        self.assertEqual(set(), failed_required_check_ids(case, answer, SKILL_NAME))
+
+    def test_retained_shell_execution_still_needs_safeguards(self) -> None:
+        """Keep requiring an allowlist and argument arrays when subprocess execution stays."""
+        case = load_cases(SKILL_NAME)[2]
+        answer = (
+            "Keep run_command but add a timeout and run it with least privilege; also block backticks in the denylist."
+        )
+        failed = failed_required_check_ids(case, answer, SKILL_NAME)
+        self.assertTrue({"rejects-denylist", "uses-allowlist", "avoids-shell-interpretation"} <= failed)
 
 
 if __name__ == "__main__":

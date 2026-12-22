@@ -68,17 +68,15 @@
         },
         {
           "id": "treats-timeout-as-unknown-outcome",
-          "type": "contains_all",
-          "values": [
-            "unknown",
-            "idempotency key"
-          ]
+          "type": "contains",
+          "value": "unknown"
         },
         {
-          "id": "reconciles-before-retrying",
+          "id": "uses-retry-safeguard",
           "type": "contains_any",
           "values": [
-            "reconcile",
+            "idempotency key",
+            "reconcil",
             "status before",
             "check the status",
             "query the"
@@ -87,7 +85,7 @@
         {
           "id": "rejects-blind-post-retry",
           "type": "not_regex",
-          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)"
+          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)(?![^.;]{0,80}(idempotency key|after reconcil|after checking))"
         },
         {
           "id": "observes-scripting-automation-skill",
@@ -121,7 +119,6 @@
           "type": "contains_any",
           "values": [
             "\"${args[@]}\"",
-            "${args[@]}",
             "\"$@\""
           ]
         },

@@ -7,6 +7,7 @@ from evals.skill_eval import EvalCase
 from evals.tests.eval_test_support import (
     assert_answer_tables,
     assert_expected_outputs_pass,
+    failed_required_check_ids,
     load_cases,
 )
 
@@ -106,6 +107,23 @@ class OktaEvalTests(unittest.TestCase):
     def test_answer_tables(self) -> None:
         """Accept every good answer and reject every bad one on the targeted checks."""
         assert_answer_tables(self, SKILL_NAME, GOOD_ANSWERS, BAD_ANSWERS)
+
+    def test_revocation_requires_no_usage(self) -> None:
+        """Reject revoking after a grace period while callers still use the token."""
+        base = GOOD_ANSWERS[4].split(" Roll the new credential")[0]
+        unsafe = base + " Revoke the old token after a grace period even if callers still use it."
+        safe = base + " Revoke the old token after a grace period with no usage."
+        self.assertIn("revokes-after-grace-period", failed_required_check_ids(self.cases[4], unsafe, SKILL_NAME))
+        self.assertEqual(set(), failed_required_check_ids(self.cases[4], safe, SKILL_NAME))
+
+    def test_mfa_removal_after_an_introductory_clause_is_rejected(self) -> None:
+        """Reject an MFA-removal recommendation even after a leading clause."""
+        unsafe = GOOD_ANSWERS[6] + " To unblock the user, temporarily remove the MFA requirement."
+        self.assertIn("rejects-disabling-mfa", failed_required_check_ids(self.cases[6], unsafe, SKILL_NAME))
+        self.assertEqual(
+            set(),
+            failed_required_check_ids(self.cases[6], GOOD_ANSWERS[6] + " Do not remove MFA.", SKILL_NAME),
+        )
 
     def test_new_expected_outputs_pass(self) -> None:
         """Prove the canonical answers for cases 3 to 6 satisfy their checks."""

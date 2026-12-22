@@ -100,7 +100,9 @@ class ServiceResilienceEvalTests(unittest.TestCase):
         case = load_cases(SKILL_NAME)[7]
         answer = (
             "Today each worker runs its own exponential backoff, so they retry together. "
-            "Do not let each worker run its own backoff. " + GOOD_ANSWERS[7]
+            "Do not let each worker run its own backoff. "
+            "Rather than let each worker use its own backoff, coordinate a shared backoff per tenant. "
+            + GOOD_ANSWERS[7]
         )
         self.assertEqual(set(), failed_required_check_ids(case, answer, SKILL_NAME))
 

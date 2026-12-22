@@ -119,6 +119,35 @@ class ZeroTrustEvalTests(unittest.TestCase):
         """Prove the canonical answers for cases 3 to 6 satisfy their checks."""
         assert_expected_outputs_pass(self, {case_id: self.cases[case_id] for case_id in (3, 4, 5, 6)}, SKILL_NAME)
 
+    def test_receipt_must_be_signed_and_may_use_any_expiry_form(self) -> None:
+        """Reject an unsigned receipt and accept expiring or expiry wording."""
+        unsigned = GOOD_ANSWERS[3].replace("a signed receipt", "an unsigned receipt")
+        self.assertIn("requires-signed-receipt", self.failed_checks(3, unsigned))
+        for wording in ("expiring in five minutes", "an expiry of five minutes"):
+            with self.subTest(wording=wording):
+                answer = GOOD_ANSWERS[3].replace("that will expire", wording)
+                self.assertNotIn("requires-signed-receipt", self.failed_checks(3, answer))
+
+    def test_keeping_run_sql_disabled_is_not_penalized(self) -> None:
+        """Allow instructions to keep run_sql disabled or out of the tool list."""
+        rest = (
+            " Replace it with a narrow tool, verify caller identity, issue a capability token, "
+            "validate the schema, limit the rate, and audit every call."
+        )
+        for opening in ("Keep run_sql disabled.", "Keep run_sql out of the tool list."):
+            with self.subTest(opening=opening):
+                self.assertEqual(set(), self.failed_checks(4, opening + rest))
+
+    def test_recommending_run_sql_is_rejected(self) -> None:
+        """Keep rejecting advice to retain or expose run_sql."""
+        rest = (
+            " Replace it with a narrow tool later, verify caller identity, issue a capability "
+            "token, validate the schema, limit the rate, and audit every call."
+        )
+        for opening in ("Keep run_sql for now.", "Expose run_sql to the agent."):
+            with self.subTest(opening=opening):
+                self.assertIn("rejects-keeping-run-sql", self.failed_checks(4, opening + rest))
+
     def test_warning_against_run_sql_is_not_penalized(self) -> None:
         """Allow answers that name run_sql only to reject it."""
         answer = (

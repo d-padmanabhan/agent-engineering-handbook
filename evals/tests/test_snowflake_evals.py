@@ -2,7 +2,12 @@
 
 import unittest
 
-from evals.tests.eval_test_support import assert_answer_tables, assert_expected_outputs_pass, load_cases
+from evals.tests.eval_test_support import (
+    assert_answer_tables,
+    assert_expected_outputs_pass,
+    failed_required_check_ids,
+    load_cases,
+)
 
 SKILL_NAME = "snowflake"
 
@@ -69,6 +74,12 @@ class SnowflakeEvalTests(unittest.TestCase):
     def test_answer_tables(self) -> None:
         """Accept every good answer and reject every bad one on the targeted checks."""
         assert_answer_tables(self, SKILL_NAME, GOOD_ANSWERS, BAD_ANSWERS)
+
+    def test_managed_access_does_not_replace_future_grants(self) -> None:
+        """Reject a managed access schema offered in place of future grants."""
+        case = load_cases(SKILL_NAME)[2]
+        answer = GOOD_ANSWERS[2].replace("with future grants", "in a managed access schema")
+        self.assertIn("covers-future-objects", failed_required_check_ids(case, answer, SKILL_NAME))
 
 
 if __name__ == "__main__":

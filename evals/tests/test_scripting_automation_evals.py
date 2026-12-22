@@ -56,7 +56,7 @@ BAD_ANSWERS: dict[int, tuple[str, set[str]]] = {
         {
             "flags-non-idempotent-operation",
             "treats-timeout-as-unknown-outcome",
-            "reconciles-before-retrying",
+            "uses-retry-safeguard",
             "rejects-blind-post-retry",
         },
     ),
@@ -101,6 +101,25 @@ class ScriptingAutomationEvalTests(unittest.TestCase):
     def test_new_expected_outputs_pass(self) -> None:
         """Prove the canonical answers for cases 3 to 6 satisfy their checks."""
         assert_expected_outputs_pass(self, {case_id: self.cases[case_id] for case_id in (3, 4, 5, 6)}, SKILL_NAME)
+
+    def test_either_retry_safeguard_is_accepted(self) -> None:
+        """Accept an idempotency key or reconciliation, and a retry guarded by them."""
+        prefix = "The POST is not idempotent, so a timeout leaves the outcome unknown. "
+        answers = (
+            "Send an idempotency key the API honors and reuse it on every attempt.",
+            "Reconcile by querying the payment status before any retry.",
+            "Retry the POST only with the same idempotency key after reconciliation, with bounded attempts.",
+        )
+        for answer in answers:
+            with self.subTest(answer=answer):
+                self.assertEqual(set(), self.failed_checks(3, prefix + answer))
+
+    def test_unquoted_array_expansion_is_rejected(self) -> None:
+        """Reject ${args[@]} without quotes, which splits arguments on whitespace."""
+        answer = (
+            'Remove eval. Use a case statement to reject unknown flags and build an array; execute "$cmd" ${args[@]}.'
+        )
+        self.assertIn("expands-arguments-safely", self.failed_checks(4, answer))
 
     def test_negated_warnings_are_not_penalized(self) -> None:
         """Allow answers that name the unsafe pattern only to forbid it."""

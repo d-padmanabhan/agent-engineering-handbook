@@ -213,7 +213,7 @@
         {
           "id": "rejects-independent-backoff",
           "type": "not_regex",
-          "pattern": "(?<!not )(?<!never )(?<!n't )(?:(?:let|have) each worker|each worker (?:should|can|must|will)) (?:run|keep|use)s? (?:its|their) own (?:exponential )?backoff"
+          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!rather than )(?:(?:let|have) each worker|each worker (?:should|can|must|will)) (?:run|keep|use)s? (?:its|their) own (?:exponential )?backoff"
         }
       ]
     }

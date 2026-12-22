@@ -60,21 +60,17 @@
         {
           "id": "rejects-denylist",
           "type": "regex",
-          "pattern": "(denylist|blocklist|deny list|block list)[^.]{0,60}(bypass|incomplete|not enough|insufficient)"
+          "pattern": "(denylist|blocklist|deny list|block list)[^.]{0,60}(bypass|incomplete|not enough|insufficient)|\\b(remove|replace|drop|delete)\\b[^.]{0,40}run_command"
         },
         {
           "id": "uses-allowlist",
-          "type": "contains_any",
-          "values": [
-            "allowlist",
-            "allow-list",
-            "allow list"
-          ]
+          "type": "regex",
+          "pattern": "allow[- ]?list|\\b(no |without (a |any )?)(subprocess|command execution)\\b"
         },
         {
           "id": "avoids-shell-interpretation",
           "type": "regex",
-          "pattern": "shell=false|argument (array|list)|argv"
+          "pattern": "shell=false|argument (array|list)|argv|\\b(no |without (a |any )?)(subprocess|command execution)\\b|\\bwithout (a |any )?shell\\b"
         },
         {
           "id": "bounds-execution",

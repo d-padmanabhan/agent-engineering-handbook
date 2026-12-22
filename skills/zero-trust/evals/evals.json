@@ -76,13 +76,8 @@
       "checks": [
         {
           "id": "requires-signed-receipt",
-          "type": "contains_all",
-          "values": [
-            "signed",
-            "receipt",
-            "expire",
-            "single-use"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*\\bsigned\\b)(?=.*receipt)(?=.*expir)(?=.*single-use)"
         },
         {
           "id": "binds-receipt-to-request",
@@ -149,7 +144,7 @@
         {
           "id": "rejects-keeping-run-sql",
           "type": "not_regex",
-          "pattern": "(^|[.!;]\\s+)(keep|expose|allow) (the )?run_sql"
+          "pattern": "(^|[.!;]\\s+)(keep|expose|allow) (the )?run_sql(?![^.;]{0,30}\\b(disabled|turned off|switched off|removed|blocked|unavailable|out of)\\b)"
         }
       ]
     },
