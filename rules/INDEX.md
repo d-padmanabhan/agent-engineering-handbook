@@ -31,7 +31,7 @@ Quick lookup table for all Cursor rules files in `rules/`.
 |------|-------------|----------|--------------|
 | [200-python.mdc](200-python.mdc) | Mandatory Python runtime, API, typing, validation, resource, and quality gates. | 200 | No |
 | [210-go.mdc](210-go.mdc) | Secure, idiomatic, maintainable Go with evidence-based performance; applies to generation and review. | 210 | No |
-| [220-rust.mdc](220-rust.mdc) | Modern Rust patterns, ownership, error handling, async/await, and production-ready development practices | 220 | No |
+| [220-rust.mdc](220-rust.mdc) | Mandatory Rust toolchain, ownership, error, unsafe, async, service, secret, documentation, and verification gates. | 220 | No |
 | [225-javascript-typescript.mdc](225-javascript-typescript.mdc) | Mandatory shared JavaScript and TypeScript type, runtime, trust-boundary, and server gates. | 225 | No |
 | [260-frontend.mdc](260-frontend.mdc) | Framework-agnostic frontend non-negotiables: rendering choice (SSG/SSR/SPA/ISR), bundle budgets, three-bucket state, WCAG 2.2 AA, Core Web Vitals, testing pyramid, supply-chain security. File-scoped to .tsx/.vue/.svelte/config files. | 260 | No |
 
