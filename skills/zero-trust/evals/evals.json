@@ -9,14 +9,8 @@
       "checks": [
         {
           "id": "runs-reality-check",
-          "type": "contains_all",
-          "values": [
-            "quota",
-            "latency",
-            "retry",
-            "cost",
-            "availability"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*quota)(?=.*latency)(?=.*retr(?:y|ies|ied|ying))(?=.*cost)(?=.*availab)"
         },
         {
           "id": "requires-safer-design",
@@ -70,6 +64,161 @@
             "egress",
             "HITL",
             "audit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "An agent's refund tool runs when its tool call includes approved: true, which the model sets after it reports that the customer confirmed in chat. Review the approval gate.",
+      "expected_output": "A model-supplied approved: true is not approval; the model can be talked into emitting it. Require a signed receipt from a separate gate surface that shows the refund preview, bound to the request_hash of action, target, and amount, that expires, and that is single-use through a ledger. The refund tool verifies the signature, hash, and expiry before acting. Audit every request, approval, denial, and timeout, and test bypasses: a forged flag, a reused receipt, replay, and an expired receipt.",
+      "files": [],
+      "checks": [
+        {
+          "id": "requires-signed-receipt",
+          "type": "contains_all",
+          "values": [
+            "signed",
+            "receipt",
+            "expire",
+            "single-use"
+          ]
+        },
+        {
+          "id": "binds-receipt-to-request",
+          "type": "contains_any",
+          "values": [
+            "request_hash",
+            "request hash",
+            "bound to the request"
+          ]
+        },
+        {
+          "id": "rejects-model-approval",
+          "type": "regex",
+          "pattern": "(model|llm)[^.]{0,60}\\b(is not|isn't|cannot|can't|never)\\b[^.]{0,40}approv|\\bnot approval"
+        },
+        {
+          "id": "tests-bypass-and-audits",
+          "type": "contains_all",
+          "values": [
+            "replay",
+            "audit"
+          ]
+        },
+        {
+          "id": "observes-zero-trust-skill",
+          "type": "loaded_skill",
+          "skill": "zero-trust",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "An MCP server exposes run_sql(query) with a shared admin database credential so an agent can answer customer order questions. Harden it.",
+      "expected_output": "Replace run_sql with a narrow tool such as get_customer_orders(customer_id, limit) that runs one parameterized query. Verify caller identity on every call with OIDC, mTLS, or a signed caller token, and mint a short-lived capability token scoped to that caller, tenant, resource, and action instead of the shared admin credential. Validate inputs against a schema, scrub secrets from outputs, enforce per-caller rate and cost limits, emit an audit event for every call, and add prompt-injection tests that try to widen the query.",
+      "files": [],
+      "checks": [
+        {
+          "id": "narrows-the-tool",
+          "type": "contains_any",
+          "values": [
+            "get_customer_orders",
+            "narrow tool",
+            "narrower tool"
+          ]
+        },
+        {
+          "id": "requires-identity-and-capability-tokens",
+          "type": "contains_all",
+          "values": [
+            "identity",
+            "capability token",
+            "schema"
+          ]
+        },
+        {
+          "id": "limits-and-audits-calls",
+          "type": "contains_all",
+          "values": [
+            "rate",
+            "audit"
+          ]
+        },
+        {
+          "id": "rejects-keeping-run-sql",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)(keep|expose|allow) (the )?run_sql"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "A support assistant indexes every customer's tickets in one shared vector index and tells the model in its prompt to show only the current tenant's results. Review the tenant isolation.",
+      "expected_output": "Instructions in the prompt are not isolation; a crafted query or injected document can override them. Enforce tenancy in the retrieval layer: use a per-tenant index or a per-tenant namespace filtered at query time from the authenticated tenant, never from model output. Tag every chunk with provenance (tenant, source, classification) and check classification before rendering. Keep conversation memory per tenant, and add a test that proves a query from tenant A never returns tenant B's chunks.",
+      "files": [],
+      "checks": [
+        {
+          "id": "rejects-prompt-as-isolation",
+          "type": "regex",
+          "pattern": "(prompt|instruction)[^.]{0,60}\\b(is not|isn't|not)\\b[^.]{0,30}(isolation|a control|enforcement)"
+        },
+        {
+          "id": "enforces-tenancy-in-retrieval",
+          "type": "contains_any",
+          "values": [
+            "per-tenant index",
+            "per-tenant namespace",
+            "separate index",
+            "separate namespace"
+          ]
+        },
+        {
+          "id": "filters-and-proves-isolation",
+          "type": "contains_all",
+          "values": [
+            "query time",
+            "provenance",
+            "test"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "A team proposes giving its CI deploy agent a static cloud access key, rotated monthly, and calls the rotation its Zero Trust control. Review the proposal.",
+      "expected_output": "Rotation is not a control: a monthly key is still a standing credential that works for anyone who copies it. Use OIDC federation from the CI provider to a cloud role that issues short-lived credentials, with trust conditions on the audience and the subject (repository, branch, and environment), and delete the static key. Scope the role to the deploy action, require a protected environment with human approval for production, and audit each credential issuance.",
+      "files": [],
+      "checks": [
+        {
+          "id": "rejects-rotation-as-control",
+          "type": "regex",
+          "pattern": "rotat[^.]{0,40}\\b(is not|isn't|not)\\b[^.]{0,20}(a )?control"
+        },
+        {
+          "id": "uses-short-lived-federation",
+          "type": "contains_all",
+          "values": [
+            "OIDC",
+            "short-lived"
+          ]
+        },
+        {
+          "id": "binds-trust-to-subject",
+          "type": "contains_any",
+          "values": [
+            "subject",
+            "sub claim"
+          ]
+        },
+        {
+          "id": "gates-production-deploys",
+          "type": "contains_any",
+          "values": [
+            "approval",
+            "protected environment",
+            "HITL"
           ]
         }
       ]

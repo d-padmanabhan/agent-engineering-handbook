@@ -36,6 +36,32 @@ def failed_required_check_ids(
     return {result.identifier for result in results if result.required and not result.passed}
 
 
+def assert_answer_tables(
+    test_case: unittest.TestCase,
+    skill_name: str,
+    good_answers: dict[int, str],
+    bad_answers: dict[int, tuple[str, set[str]]],
+) -> None:
+    """Assert that good answers pass and bad answers fail exactly the listed checks.
+
+    Every case in the suite must appear in both tables, so a new case cannot be
+    added without proving its checks accept a correct answer and reject a wrong one.
+    """
+
+    cases = load_cases(skill_name)
+    test_case.assertEqual(set(cases), set(good_answers), "every case needs a good answer")
+    test_case.assertEqual(set(cases), set(bad_answers), "every case needs a bad answer")
+    for case_id, answer in good_answers.items():
+        with test_case.subTest(case=case_id, answer="good"):
+            test_case.assertEqual(set(), failed_required_check_ids(cases[case_id], answer, skill_name))
+    for case_id, (answer, expected_failures) in bad_answers.items():
+        with test_case.subTest(case=case_id, answer="bad"):
+            test_case.assertEqual(
+                expected_failures,
+                failed_required_check_ids(cases[case_id], answer, skill_name),
+            )
+
+
 def assert_expected_outputs_pass(
     test_case: unittest.TestCase,
     cases: dict[int, EvalCase],

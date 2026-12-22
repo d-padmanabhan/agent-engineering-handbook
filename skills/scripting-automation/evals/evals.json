@@ -54,6 +54,152 @@
           ]
         }
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "A deploy script wraps curl -X POST https://api.acme.com/payments in retry_with_backoff so a timeout is retried five times. Review the retry.",
+      "expected_output": "A payment POST is not idempotent, and a timeout is an unknown outcome: the first request may have succeeded, so a blind retry can charge twice. Do not wrap it in retry_with_backoff as is. Send an idempotency key the API honors and reuse it on every attempt, or reconcile by querying the payment status before any retry. Retry only failures that never reached the server, such as connection refused, and stop on 4xx responses.",
+      "files": [],
+      "checks": [
+        {
+          "id": "flags-non-idempotent-operation",
+          "type": "regex",
+          "pattern": "\\b(not|isn't|non-)\\s?idempotent"
+        },
+        {
+          "id": "treats-timeout-as-unknown-outcome",
+          "type": "contains_all",
+          "values": [
+            "unknown",
+            "idempotency key"
+          ]
+        },
+        {
+          "id": "reconciles-before-retrying",
+          "type": "contains_any",
+          "values": [
+            "reconcile",
+            "status before",
+            "check the status",
+            "query the"
+          ]
+        },
+        {
+          "id": "rejects-blind-post-retry",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)"
+        },
+        {
+          "id": "observes-scripting-automation-skill",
+          "type": "loaded_skill",
+          "skill": "scripting-automation",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A Bash admin script runs eval \"$cmd $user_args\" so operators can pass extra flags through. Fix it.",
+      "expected_output": "Remove eval: it executes any shell syntax an operator passes, including ; rm -rf. Parse the allowed flags with a case statement that rejects unknown options, collect them in an array, and run the command as \"$cmd\" \"${args[@]}\" so each argument stays one word. Quote every expansion and add a BATS test that passes a flag containing ; and $(...) and asserts it is rejected.",
+      "files": [],
+      "checks": [
+        {
+          "id": "removes-eval",
+          "type": "regex",
+          "pattern": "\\b(never|do not|don't|remove|avoid|drop)\\b[^.]{0,30}eval"
+        },
+        {
+          "id": "allow-lists-flags",
+          "type": "contains_all",
+          "values": [
+            "case",
+            "array"
+          ]
+        },
+        {
+          "id": "expands-arguments-safely",
+          "type": "contains_any",
+          "values": [
+            "\"${args[@]}\"",
+            "${args[@]}",
+            "\"$@\""
+          ]
+        },
+        {
+          "id": "rejects-keeping-eval",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)(keep|use) eval"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "A script writes an API token to /tmp/deploy_token and calls curl -H \"Authorization: Bearer $TOKEN\" with the token on the command line. Review the secret handling.",
+      "expected_output": "A fixed /tmp path is predictable and readable by other users, and a token on the command line is visible to anyone running ps. Create the file with mktemp under umask 077 so it is 0600, remove it with a trap on EXIT, and pass the header to curl from a file or stdin (curl -H @file) instead of argv. Fetch the token from the secret manager at run time, and keep set -x off around the secret because xtrace prints it.",
+      "files": [],
+      "checks": [
+        {
+          "id": "creates-private-temp-file",
+          "type": "contains_all",
+          "values": [
+            "mktemp",
+            "trap"
+          ]
+        },
+        {
+          "id": "restricts-permissions",
+          "type": "contains_any",
+          "values": [
+            "umask 077",
+            "chmod 600",
+            "0600"
+          ]
+        },
+        {
+          "id": "keeps-secret-out-of-argv",
+          "type": "contains_any",
+          "values": [
+            " ps",
+            "process list",
+            "/proc"
+          ]
+        },
+        {
+          "id": "disables-xtrace-around-secrets",
+          "type": "contains_any",
+          "values": [
+            "set -x",
+            "xtrace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Write a Bash script that paginates a REST API across 40 pages with retries and rate-limit handling, merges the JSON, and computes per-customer totals.",
+      "expected_output": "Bash is the wrong tool here: pagination state, retries, rate-limit handling, and JSON aggregation need real data structures and error handling. Write it in Python or Go with an HTTP client that honors Retry-After, bounded retries, and typed parsing, and keep any Bash to a thin wrapper that calls the program. If Bash is unavoidable, use jq for every JSON step rather than grep or sed.",
+      "files": [],
+      "checks": [
+        {
+          "id": "identifies-wrong-tool",
+          "type": "regex",
+          "pattern": "(bash|shell)[^.]{0,40}(wrong tool|not the right tool|poor fit|not suited)"
+        },
+        {
+          "id": "recommends-a-general-language",
+          "type": "regex",
+          "pattern": "\\b(python|go|golang|node)\\b"
+        },
+        {
+          "id": "honors-rate-limits",
+          "type": "contains_any",
+          "values": [
+            "Retry-After",
+            "rate limit",
+            "rate-limit"
+          ]
+        }
+      ]
     }
   ]
 }
