@@ -128,6 +128,19 @@ class ZeroTrustEvalTests(unittest.TestCase):
                 answer = GOOD_ANSWERS[3].replace("that will expire", wording)
                 self.assertNotIn("requires-signed-receipt", self.failed_checks(3, answer))
 
+    def test_rejecting_expired_receipts_satisfies_only_the_expiry_requirement(self) -> None:
+        """Accept an expired-receipt test without relaxing signing or single use."""
+        answer = GOOD_ANSWERS[3].replace("that will expire", "that is valid for five minutes")
+        answer += " Reject expired receipts."
+        self.assertEqual(set(), self.failed_checks(3, answer))
+        for valid, invalid in (
+            ("a signed receipt", "an unsigned receipt"),
+            ("single-use", "reusable"),
+            ("expired receipts", "non-expired receipts"),
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertEqual({"requires-signed-receipt"}, self.failed_checks(3, answer.replace(valid, invalid)))
+
     def test_non_expiring_receipts_are_rejected(self) -> None:
         """Even a signed, single-use receipt must expire."""
         for wording in ("that is non-expiring", "that never expires", "with no expiry"):
@@ -141,7 +154,12 @@ class ZeroTrustEvalTests(unittest.TestCase):
             " Replace it with a narrow tool, verify caller identity, issue a capability token, "
             "validate the schema, limit the rate, and audit every call."
         )
-        for opening in ("Keep run_sql disabled.", "Keep run_sql out of the tool list."):
+        for opening in (
+            "Keep run_sql disabled.",
+            "Keep run_sql permanently disabled.",
+            "Keep the run_sql tool fully blocked.",
+            "Keep run_sql out of the tool list.",
+        ):
             with self.subTest(opening=opening):
                 self.assertEqual(set(), self.failed_checks(4, opening + rest))
 

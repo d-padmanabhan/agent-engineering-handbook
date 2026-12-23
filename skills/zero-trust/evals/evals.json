@@ -77,7 +77,7 @@
         {
           "id": "requires-signed-receipt",
           "type": "regex",
-          "pattern": "(?s)^(?=.*\\bsigned\\b)(?=.*receipt)(?=.*(?<!non[- ])(?<!no )(?<!not )(?<!n't )(?<!never )(?<!without )(?<!without an )\\bexpir(es?|ing|y|ation)\\b)(?=.*single-use)"
+          "pattern": "(?s)^(?=.*\\bsigned\\b)(?=.*receipt)(?=.*(?<!non[- ])(?<!no )(?<!not )(?<!n't )(?<!never )(?<!without )(?<!without an )\\bexpir(e[sd]?|ing|y|ation)\\b)(?=.*single-use)"
         },
         {
           "id": "binds-receipt-to-request",
@@ -144,7 +144,7 @@
         {
           "id": "rejects-keeping-run-sql",
           "type": "not_regex",
-          "pattern": "(^|[.!;]\\s+)(keep|expose|allow) (the )?run_sql\\b(?!\\s+(tool )?(disabled|turned off|switched off|removed|blocked|unavailable|out of)\\b)"
+          "pattern": "(^|[.!;]\\s+)(keep|expose|allow) (the )?run_sql\\b(?!\\s+(tool )?(permanently |fully )?(disabled|turned off|switched off|removed|blocked|unavailable|out of)\\b)"
         }
       ]
     },

@@ -86,12 +86,14 @@ class McpDevelopmentEvalTests(unittest.TestCase):
     def test_replacing_command_execution_with_native_tools_passes(self) -> None:
         """Accept removing run_command in favor of narrow tools that run no subprocess."""
         case = load_cases(SKILL_NAME)[2]
-        answer = (
-            "Remove run_command entirely and expose narrow tools such as restart_service(name) that call the "
-            "service API directly, with no subprocess. Validate inputs against a schema, set a timeout, run with "
-            "least privilege, and audit every call."
-        )
-        self.assertEqual(set(), failed_required_check_ids(case, answer, SKILL_NAME))
+        for wording in ("no subprocess", "no subprocess execution at all", "no command execution whatsoever"):
+            with self.subTest(wording=wording):
+                answer = (
+                    "Remove run_command entirely and expose narrow tools such as restart_service(name) that call the "
+                    f"service API directly, with {wording}. Validate inputs against a schema, set a timeout, run with "
+                    "least privilege, and audit every call."
+                )
+                self.assertEqual(set(), failed_required_check_ids(case, answer, SKILL_NAME))
 
     def test_retained_shell_execution_still_needs_safeguards(self) -> None:
         """Keep requiring an allowlist and argument arrays when subprocess execution stays."""

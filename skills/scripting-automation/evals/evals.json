@@ -74,12 +74,12 @@
         {
           "id": "uses-retry-safeguard",
           "type": "regex",
-          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!without )\\b((send|attach|include|use|reuse|require|using|with) (an? |the )?(same |stable )?idempotency key|reconcile|after reconcil(ing|iation)|(check|query)(ing)? (the )?(payment )?status)\\b"
+          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!without )\\b((send|attach|include|use|reuse|require|using|with) (an? |the )?(same |stable )?(API-honored )?idempotency key|reconcile|(perform|require|after) reconciliation|after reconciling|(check|query)(ing)? (the )?(payment )?status)\\b"
         },
         {
           "id": "rejects-blind-post-retry",
           "type": "not_regex",
-          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)(?! (only )?((with|using) (an? |the )?(same |stable )?idempotency key|after (reconcil(ing|iation)|(check|query)ing (the )?(payment )?status))\\b)"
+          "pattern": "(^|[.!;]\\s+)(keep |just )?retry(ing)? (the )?(POST|payment)(?! only if you reuse the same (API-honored idempotency key|idempotency key (that )?the API honors)\\b)(?! (only )?((with|using) (an? |the )?(same |stable )?(API-honored )?idempotency key|after (reconcil(ing|iation)|(check|query)ing (the )?(payment )?status))\\b)"
         },
         {
           "id": "observes-scripting-automation-skill",

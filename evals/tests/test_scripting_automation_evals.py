@@ -107,8 +107,12 @@ class ScriptingAutomationEvalTests(unittest.TestCase):
         prefix = "The POST is not idempotent, so a timeout leaves the outcome unknown. "
         answers = (
             "Send an idempotency key the API honors and reuse it on every attempt.",
+            "Perform reconciliation before any retry.",
+            "Reconcile before any retry.",
             "Reconcile by querying the payment status before any retry.",
             "Retry the POST with an idempotency key.",
+            "Retry the POST only if you reuse the same idempotency key the API honors.",
+            "Retry the payment only if you reuse the same API-honored idempotency key.",
             "Retry the POST only after reconciliation.",
             "Retry the POST after checking the payment status.",
             "Retry the POST only with the same idempotency key after reconciliation, with bounded attempts.",
@@ -124,6 +128,8 @@ class ScriptingAutomationEvalTests(unittest.TestCase):
             "Retry the POST without an idempotency key.",
             "Retry the POST without reconciliation.",
             "Retry the POST even if an idempotency key is unavailable.",
+            "Retry the payment only if the request times out.",
+            "Retry the POST only if you do not reuse the same idempotency key the API honors.",
         ):
             with self.subTest(answer=answer):
                 self.assertEqual(
