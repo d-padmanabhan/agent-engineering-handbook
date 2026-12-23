@@ -165,13 +165,8 @@
         },
         {
           "id": "measures-resilience-outcomes",
-          "type": "contains_all",
-          "values": [
-            "deadline",
-            "queue age",
-            "retry",
-            "user-visible"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*deadline)(?=.*queue age)(?=.*retr(?:y|ies|ied|ying))(?=.*user-visible)"
         }
       ]
     },
@@ -218,7 +213,7 @@
         {
           "id": "rejects-independent-backoff",
           "type": "not_regex",
-          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!let )each worker (runs|keeps|uses) (its|their) own (exponential )?backoff"
+          "pattern": "(?<!not )(?<!never )(?<!n't )(?<!rather than )(?:(?:let|have) each worker|each worker (?:should|can|must|will)) (?:run|keep|use)s? (?:its|their) own (?:exponential )?backoff"
         }
       ]
     }

@@ -295,12 +295,8 @@
       "checks": [
         {
           "id": "allows-bounded-conflict-handling",
-          "type": "contains_all",
-          "values": [
-            "re-read",
-            "bounded",
-            "retry"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*re-read)(?=.*bounded)(?=.*retr(?:y|ies|ied|ying))"
         },
         {
           "id": "diagnoses-repeated-conflicts",

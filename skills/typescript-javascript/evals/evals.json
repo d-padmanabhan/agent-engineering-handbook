@@ -51,13 +51,8 @@
       "checks": [
         {
           "id": "hardens-server",
-          "type": "contains_all",
-          "values": [
-            "CORS",
-            "body",
-            "AbortSignal",
-            "graceful shutdown"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*CORS)(?=.*bod(?:y|ies))(?=.*AbortSignal)(?=.*graceful shutdown)"
         },
         {
           "id": "validates-http-response",

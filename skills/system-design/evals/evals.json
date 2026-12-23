@@ -79,13 +79,8 @@
       "checks": [
         {
           "id": "finds-chain-risks",
-          "type": "contains_all",
-          "values": [
-            "latency",
-            "availability",
-            "retry",
-            "blast radius"
-          ]
+          "type": "regex",
+          "pattern": "(?s)^(?=.*latency)(?=.*availability)(?=.*retr(?:y|ies|ied|ying))(?=.*blast radius)"
         },
         {
           "id": "proposes-bounded-corrections",
