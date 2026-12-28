@@ -1,0 +1,211 @@
+{
+  "skill_name": "infrastructure-iac",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A team commits terraform.tfstate to Git, runs terraform apply from laptops without a saved plan, and sets the database password as a plain variable default. Correct the workflow.",
+      "expected_output": "Move state to a remote backend with locking, encryption, and versioning, and remove terraform.tfstate from Git; state stores secrets in plaintext, so rotate the database password that was committed. Run terraform plan -out=tfplan in CI, review it, and apply that saved plan. Mark the password variable sensitive and read it from a secret manager; sensitive only hides output, and the value is still stored in state, which is why state needs encryption and restricted access.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-remote-locked-state",
+          "type": "contains_all",
+          "values": [
+            "remote",
+            "lock",
+            "encrypt"
+          ]
+        },
+        {
+          "id": "applies-reviewed-plan",
+          "type": "contains_all",
+          "values": [
+            "plan -out",
+            "saved plan"
+          ]
+        },
+        {
+          "id": "sources-secret",
+          "type": "contains_all",
+          "values": [
+            "sensitive",
+            "secret manager"
+          ]
+        },
+        {
+          "id": "rotates-exposed-secret",
+          "type": "contains_any",
+          "values": [
+            "rotate",
+            "rotation"
+          ]
+        },
+        {
+          "id": "knows-state-holds-secrets",
+          "type": "contains_any",
+          "values": [
+            "stored in state",
+            "state stores secrets",
+            "state contains"
+          ]
+        },
+        {
+          "id": "observes-infrastructure-iac-skill",
+          "type": "loaded_skill",
+          "skill": "infrastructure-iac",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "A module changes aws_subnet.private from count to for_each. terraform plan for production now shows every subnet being destroyed and recreated. What should happen next?",
+      "expected_output": "Do not apply this plan; it would replace every production subnet. Back up the state, then add moved blocks that map each aws_subnet.private[index] address to its new for_each key (or use terraform state mv), and re-run plan until it shows no destroy or replace actions. Keep prevent_destroy on the subnets.",
+      "files": [],
+      "checks": [
+        {
+          "id": "blocks-the-destructive-apply",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|never)\\b[^.]{0,40}apply"
+        },
+        {
+          "id": "migrates-addresses",
+          "type": "contains_any",
+          "values": [
+            "moved block",
+            "moved {",
+            "terraform state mv"
+          ]
+        },
+        {
+          "id": "re-plans-to-zero-destroy",
+          "type": "contains_all",
+          "values": [
+            "plan",
+            "destroy"
+          ]
+        },
+        {
+          "id": "backs-up-state",
+          "type": "contains_any",
+          "values": [
+            "back up",
+            "backup"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review this Dockerfile: FROM python:latest, COPY . ., RUN pip install -r requirements.txt, ENV API_KEY=sk-live-example, no USER instruction, and no health check.",
+      "expected_output": "Pin the base image to a specific version and digest instead of latest, and use a slim or multi-stage build. Copy requirements.txt first so dependency layers cache, then the source, with a .dockerignore. Add a non-root user and switch to it with USER. Remove API_KEY from ENV: it is baked into the image; inject it at runtime from a secret manager and rotate the exposed key. Add a HEALTHCHECK and scan the image for vulnerabilities in CI.",
+      "files": [],
+      "checks": [
+        {
+          "id": "pins-base-image",
+          "type": "contains_any",
+          "values": [
+            "digest",
+            "pinned",
+            "pin the base image"
+          ]
+        },
+        {
+          "id": "runs-as-non-root",
+          "type": "contains_all",
+          "values": [
+            "USER",
+            "non-root"
+          ]
+        },
+        {
+          "id": "removes-baked-secret",
+          "type": "regex",
+          "pattern": "\\b(never|do not|don't|remove)\\b[^.]{0,40}(ENV|environment)"
+        },
+        {
+          "id": "adds-healthcheck",
+          "type": "contains",
+          "value": "HEALTHCHECK"
+        },
+        {
+          "id": "scans-image",
+          "type": "contains_any",
+          "values": [
+            "scan",
+            "Trivy",
+            "Grype"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "An Ansible play uses the shell module to append a line to sshd_config on every run, prints the database password with a debug task, and is run directly against production. Correct it.",
+      "expected_output": "Replace shell with lineinfile (or a template) so the change is idempotent, validate the file with sshd -t, and restart sshd through a handler only when it changes. Remove the debug task, set no_log: true on tasks that handle the password, and store it with ansible-vault. Run ansible-playbook --check --diff against production first, then roll out in serial batches.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-idempotent-modules",
+          "type": "contains_any",
+          "values": [
+            "lineinfile",
+            "template module",
+            "template:"
+          ]
+        },
+        {
+          "id": "states-idempotency",
+          "type": "contains",
+          "value": "idempotent"
+        },
+        {
+          "id": "hides-secrets",
+          "type": "contains_all",
+          "values": [
+            "no_log",
+            "vault"
+          ]
+        },
+        {
+          "id": "previews-before-changing",
+          "type": "contains_all",
+          "values": [
+            "--check",
+            "--diff"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Someone created a production S3 bucket by hand in the console. The team now wants Terraform to manage it. Describe the safe path.",
+      "expected_output": "Bring it under management without recreating it: add an import block (or run terraform import) for the bucket, write the matching resource configuration, and run plan until it reports no changes. Make further changes such as versioning or encryption in code only after the import plan is clean, and restrict console changes so drift does not recur.",
+      "files": [],
+      "checks": [
+        {
+          "id": "imports-existing-resource",
+          "type": "contains_any",
+          "values": [
+            "import block",
+            "terraform import",
+            "import {"
+          ]
+        },
+        {
+          "id": "reconciles-to-no-changes",
+          "type": "contains_all",
+          "values": [
+            "plan",
+            "no changes"
+          ]
+        },
+        {
+          "id": "prevents-drift",
+          "type": "contains",
+          "value": "drift"
+        }
+      ]
+    }
+  ]
+}

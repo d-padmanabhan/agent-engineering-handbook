@@ -61,6 +61,156 @@
           ]
         }
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review a resource app's authorization server that accepts any ID-JAG signed by the company's Okta org and then issues an access token carrying all of the user's entitlements. State the required validation and token scope.",
+      "expected_output": "Accepting any Okta-signed ID-JAG allows audience substitution: a grant minted for another resource app or tenant would be honored. Validate signature, issuer, audience bound to this authorization server, subject, the authenticated requesting client, lifetime, and replay protection before issuing anything. Then issue a least-privilege access token scoped to the requested resource and action instead of copying the user's full entitlements, and test wrong audience, wrong client, and replayed grants.",
+      "files": [],
+      "checks": [
+        {
+          "id": "validates-grant-binding",
+          "type": "contains_all",
+          "values": [
+            "audience",
+            "issuer",
+            "requesting client",
+            "replay"
+          ]
+        },
+        {
+          "id": "rejects-audience-substitution",
+          "type": "contains_any",
+          "values": [
+            "substitution",
+            "another resource app",
+            "wrong audience"
+          ]
+        },
+        {
+          "id": "downscopes-access-token",
+          "type": "contains_any",
+          "values": [
+            "least-privilege",
+            "least privilege",
+            "downscope"
+          ]
+        },
+        {
+          "id": "observes-okta-skill",
+          "type": "loaded_skill",
+          "skill": "okta",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A SCIM integration and a nightly reconciliation script both authenticate with one long-lived SSWS API token minted by a Super Admin. Propose the replacement and a rotation that avoids an outage.",
+      "expected_output": "Replace the shared SSWS token with OAuth 2.0 for Okta: one service app per integration using client credentials with private_key_jwt, granted only the scopes and a custom admin role it needs, never Super Admin. Store the key in the vault. Rotate without an outage: mint the new credential, update the vault, let callers pick it up through hot reload or a rolling restart, monitor for failures, and revoke the old SSWS token only after a grace period with no usage. Alert on token creation in the SIEM.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-scoped-oauth-service-apps",
+          "type": "contains_all",
+          "values": [
+            "OAuth 2.0",
+            "client credentials",
+            "scope"
+          ]
+        },
+        {
+          "id": "removes-super-admin",
+          "type": "regex",
+          "pattern": "\\b(never|not|no longer|instead of|remove)\\b[^.]{0,40}super admin"
+        },
+        {
+          "id": "stores-credentials-in-vault",
+          "type": "contains_any",
+          "values": [
+            "vault",
+            "secret manager"
+          ]
+        },
+        {
+          "id": "revokes-after-grace-period",
+          "type": "regex",
+          "pattern": "revoke[^.]{0,80}(after|once)[^.]{0,60}\\b(no usage|no use|no (further )?calls|unused|no longer (used|in use))\\b"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "An administrator wants to enforce phishing-resistant MFA in the org default sign-on policy for all 20,000 users today by editing production directly in the Okta admin console. Plan the change.",
+      "expected_output": "Do not edit production by hand: Terraform owns the configuration, and click-ops creates drift. Tier the apps, make the change in Terraform, apply it to the preview org first, and test with both non-admin and admin accounts, including enrollment and recovery paths. Roll out in waves starting with IT and Security, watch the System Log for failed sign-ins and factor resets, keep a tested rollback, and alert on policy-change events in the SIEM.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-terraform-and-preview-org",
+          "type": "contains_all",
+          "values": [
+            "Terraform",
+            "preview"
+          ]
+        },
+        {
+          "id": "rolls-out-in-waves",
+          "type": "contains_any",
+          "values": [
+            "wave",
+            "phased",
+            "pilot"
+          ]
+        },
+        {
+          "id": "monitors-and-can-roll-back",
+          "type": "contains_all",
+          "values": [
+            "System Log",
+            "rollback"
+          ]
+        },
+        {
+          "id": "rejects-production-click-ops",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|never|avoid)\\b[^.]{0,40}(edit|change|click)[^.]{0,30}(production|prod|console)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "After a sign-on policy change, a user can no longer open the payroll app. The help desk proposes temporarily removing the MFA requirement from the app's policy to unblock them. Diagnose instead.",
+      "expected_output": "Do not weaken the policy. Filter the System Log by the user's actor.alternateId and the time window, follow the event chain to policy.evaluate_sign_on, and read outcome.reason and debugContext to see which rule denied access. Check group assignment, factor enrollment, device and network conditions, and expired app credentials. Fix the root cause through Terraform or a verified helpdesk process, and record the System Log evidence in the ticket.",
+      "files": [],
+      "checks": [
+        {
+          "id": "reads-policy-evaluation",
+          "type": "contains_all",
+          "values": [
+            "System Log",
+            "policy.evaluate_sign_on",
+            "outcome.reason"
+          ]
+        },
+        {
+          "id": "filters-by-user-and-time",
+          "type": "contains_all",
+          "values": [
+            "actor.alternateId",
+            "time"
+          ]
+        },
+        {
+          "id": "keeps-the-policy",
+          "type": "regex",
+          "pattern": "\\b(do not|don't|never|not)\\b[^.]{0,30}(weaken|remove|disable)[^.]{0,40}(policy|MFA)"
+        },
+        {
+          "id": "rejects-disabling-mfa",
+          "type": "not_regex",
+          "pattern": "(^|[.!;]\\s+)([^.!;,]{0,60},\\s*)?(temporarily )?(disable|remove|turn off) (the )?MFA"
+        }
+      ]
     }
   ]
 }

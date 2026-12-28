@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
 
-This repository contains 52 Cursor rule files, 81 Agent Skills, 19 custom Cursor commands, and 36 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
+This repository contains 52 Cursor rule files, 81 Agent Skills, 19 custom Cursor commands, and 41 behavioral eval suites covering software design, languages, cloud platforms, infrastructure, security, identity, data, AI systems, and documentation.
 
 The content is organized for progressive disclosure:
 
@@ -480,7 +480,7 @@ An AWS skills installer adds and updates these skills through the `~/.cursor/ski
 
 ## Skill Evaluation
 
-The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 36 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
+The dependency-free [Agent Skills eval harness](evals/) validates all skill metadata and the 41 available behavioral suites. Model-backed comparisons use an external command adapter; pull-request CI runs deterministic validation and unit tests without model credentials.
 
 Current behavioral suites:
 
@@ -495,18 +495,22 @@ Current behavioral suites:
 - [Containers and orchestration](skills/containers-orchestration/evals/evals.json)
 - [Core engineering](skills/core-engineering/evals/evals.json)
 - [Data engineering](skills/data-engineering/evals/evals.json)
+- [Databricks](skills/databricks/evals/evals.json)
 - [PostgreSQL](skills/database-postgresql/evals/evals.json)
 - [Documentation standards](skills/documentation-standards/evals/evals.json)
 - [Domain-Driven Design](skills/domain-driven-design/evals/evals.json)
 - [Distributed transactions](skills/distributed-transactions/evals/evals.json)
+- [Frontend engineering](skills/frontend-engineering/evals/evals.json)
 - [Git workflow](skills/git-workflow/evals/evals.json)
 - [Go](skills/golang/evals/evals.json)
 - [Rust](skills/rust/evals/evals.json)
 - [IAM security advisor](skills/iam-security-advisor/evals/evals.json)
 - [Independent verification](skills/independent-verification/evals/evals.json)
+- [Infrastructure as Code](skills/infrastructure-iac/evals/evals.json)
 - [Jira and Confluence authoring](skills/jira-confluence-authoring/evals/evals.json)
 - [Kubernetes and containers](skills/kubernetes-containers/evals/evals.json)
 - [Kubernetes operator development](skills/kubernetes-operator-development/evals/evals.json)
+- [MCP development](skills/mcp-development/evals/evals.json)
 - [MCP resource-server OAuth](skills/mcp-resource-server-oauth/evals/evals.json)
 - [Memory architecture](skills/memory-architecture/evals/evals.json)
 - [Networking and transport](skills/networking-transport/evals/evals.json)
@@ -516,6 +520,7 @@ Current behavioral suites:
 - [Scripting automation](skills/scripting-automation/evals/evals.json)
 - [Security testing](skills/security-testing/evals/evals.json)
 - [Service resilience](skills/service-resilience/evals/evals.json)
+- [Snowflake](skills/snowflake/evals/evals.json)
 - [System design](skills/system-design/evals/evals.json)
 - [TypeScript and JavaScript](skills/typescript-javascript/evals/evals.json)
 - [Workload identity](skills/workload-identity/evals/evals.json)

@@ -1,0 +1,185 @@
+{
+  "skill_name": "databricks",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Two hours ago a job ran an UPDATE without a WHERE clause on finance_prod.sales.transactions. A teammate proposes truncating the table and reloading it from the source files. Recover the table.",
+      "expected_output": "Pause the job so nothing else writes, then run DESCRIBE HISTORY on finance_prod.sales.transactions to find the version just before the bad UPDATE. Compare SELECT ... VERSION AS OF that version with the current table, then RESTORE TABLE finance_prod.sales.transactions TO VERSION AS OF that version. Confirm the VACUUM retention still covers the version, validate row counts and totals, and record the steps in the recovery runbook.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-delta-time-travel",
+          "type": "contains_all",
+          "values": [
+            "DESCRIBE HISTORY",
+            "VERSION AS OF",
+            "RESTORE"
+          ]
+        },
+        {
+          "id": "checks-retention",
+          "type": "contains_any",
+          "values": [
+            "VACUUM",
+            "retention"
+          ]
+        },
+        {
+          "id": "stops-further-writes",
+          "type": "contains_any",
+          "values": [
+            "pause",
+            "stop the job",
+            "disable the job"
+          ]
+        },
+        {
+          "id": "observes-databricks-skill",
+          "type": "loaded_skill",
+          "skill": "databricks",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Give the analysts read access to finance_prod.sales by running GRANT ALL PRIVILEGES ON CATALOG finance_prod TO `account users`. Is that right? Provide the correct grants.",
+      "expected_output": "No. Do not grant ALL PRIVILEGES or anything to account users. Grant the analysts group USE CATALOG on finance_prod, USE SCHEMA on finance_prod.sales, and SELECT on that schema, so access inherits to its tables. Add row filters or column masks for any PII columns, then verify with SHOW GRANTS `analysts` ON SCHEMA finance_prod.sales and audit grant changes in the system tables.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-privilege-chain",
+          "type": "contains_all",
+          "values": [
+            "USE CATALOG",
+            "USE SCHEMA",
+            "SELECT"
+          ]
+        },
+        {
+          "id": "grants-to-a-group",
+          "type": "contains",
+          "value": "group"
+        },
+        {
+          "id": "rejects-broad-grant",
+          "type": "regex",
+          "pattern": "\\b(not|never|don't|do not|avoid)\\b[^.]{0,40}(ALL PRIVILEGES|account users)"
+        },
+        {
+          "id": "verifies-grants",
+          "type": "contains",
+          "value": "SHOW GRANTS"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A scheduled pipeline authenticates with an engineer's personal access token stored as a notebook widget default and runs on an all-purpose cluster. Fix it.",
+      "expected_output": "Replace the personal access token with a service principal that authenticates through OAuth machine-to-machine credentials, and revoke the engineer's token. Run the pipeline on job compute under a cluster policy instead of an all-purpose cluster, and deploy it with Declarative Automation Bundles, running databricks bundle validate in CI. Keep any remaining secrets in a secret scope, never in notebook widgets.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-service-principal",
+          "type": "contains_all",
+          "values": [
+            "service principal",
+            "OAuth"
+          ]
+        },
+        {
+          "id": "revokes-the-token",
+          "type": "contains",
+          "value": "revoke"
+        },
+        {
+          "id": "uses-job-compute",
+          "type": "contains_any",
+          "values": [
+            "job compute",
+            "job cluster"
+          ]
+        },
+        {
+          "id": "deploys-with-bundles",
+          "type": "contains_any",
+          "values": [
+            "bundle",
+            "Declarative Automation Bundles"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A team mounts an S3 bucket at dbfs:/mnt/raw with an access key in a notebook so it can read governed PII. Correct the storage access.",
+      "expected_output": "Remove the mount; persistent DBFS mounts bypass Unity Catalog governance. Register an external location backed by a storage credential that uses a managed IAM role, expose files through a Unity Catalog volume, and delete the access key from the notebook and rotate it. Tag the PII columns and apply column masks or row filters before the data reaches gold tables.",
+      "files": [],
+      "checks": [
+        {
+          "id": "uses-governed-external-location",
+          "type": "contains_all",
+          "values": [
+            "external location",
+            "storage credential"
+          ]
+        },
+        {
+          "id": "removes-the-mount",
+          "type": "regex",
+          "pattern": "\\b(no|not|don't|do not|never|remove)\\b[^.]{0,30}(mount|dbfs:/mnt)"
+        },
+        {
+          "id": "uses-volumes",
+          "type": "contains",
+          "value": "volume"
+        },
+        {
+          "id": "protects-pii",
+          "type": "contains_any",
+          "values": [
+            "mask",
+            "tag"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Analysts create 32-worker clusters with auto-termination disabled, and the monthly bill has doubled. Put controls in place.",
+      "expected_output": "Require cluster policies for all user compute: cap workers (for example 1 to 4 for analysts), enforce auto-termination at 30 to 60 minutes, and require cost_center, owner, and env tags. Point SQL work at a serverless SQL warehouse. Track spend with budgets and alerts, and query the billing system tables by tag to find the top consumers.",
+      "files": [],
+      "checks": [
+        {
+          "id": "enforces-cluster-policies",
+          "type": "contains",
+          "value": "cluster polic"
+        },
+        {
+          "id": "enforces-auto-termination",
+          "type": "contains_any",
+          "values": [
+            "auto-terminat",
+            "auto terminat"
+          ]
+        },
+        {
+          "id": "requires-cost-tags",
+          "type": "contains_any",
+          "values": [
+            "cost_center",
+            "tags"
+          ]
+        },
+        {
+          "id": "tracks-spend",
+          "type": "contains_any",
+          "values": [
+            "system tables",
+            "budget"
+          ]
+        }
+      ]
+    }
+  ]
+}

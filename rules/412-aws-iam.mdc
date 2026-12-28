@@ -65,7 +65,7 @@ Use the right terms in docs and debugging:
 - **Assumed role session**: the *runtime principal* after STS (`arn:aws:sts::ACCOUNT:assumed-role/RoleName/SessionName`)
 - **Federated user**: temporary identity via federation mechanisms
 - **AWS account root principal**: `arn:aws:iam::ACCOUNT:root` (represents the account, not a human)
-- **Service principal**: `service.amazonaws.com` (used in trust policies; not a KMS grant grantee)
+- **Service principal**: `service.amazonaws.com` (used in trust policies and in KMS grants via `GranteeServicePrincipal`)
 
 ## Roles, trust policies, and STS (assume role)
 
@@ -358,27 +358,18 @@ VPC Lattice does not solve the case where the caller is *outside* AWS (SaaS part
 
 ## KMS: key policies, IAM policies, and grants
 
-KMS often surprises people because **the key policy matters**.
+- **Key policy**: controls access to the KMS key and whether the account can delegate permissions through IAM.
+- **IAM policy**: an IAM allow requires the corresponding delegation in the key policy.
+- **Grant**: limit the grantee to the required operations on one key. For symmetric encryption, constrain the [encryption context](https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html) when the integration supplies it. Never include secrets or personal data in this plaintext metadata.
 
-- **Key policy**: primary policy for the CMK
-- **IAM policy**: may grant KMS actions, but is not sufficient if the key policy does not allow it
-- **Grant**: delegated permissions (often for AWS services) with explicit constraints; useful for temporary or scoped access
+For `InvalidCiphertextException` on a symmetric encryption key, check that `Decrypt` supplies the exact original context pairs, including case. Widening permissions cannot fix a context mismatch.
 
-### Grant grantee principals (gotchas)
+### Grant Principals
 
-A KMS grant grantee can be:
+Specify exactly one grantee in [CreateGrant](https://docs.aws.amazon.com/kms/latest/APIReference/API_CreateGrant.html):
 
-- AWS account root principal
-- IAM user
-- IAM role
-- assumed role user (STS session)
-- federated user
-
-But typically **not**:
-
-- IAM group
-- AWS Organizations / OU
-- service principal (`service.amazonaws.com`)
+- `GranteePrincipal` for an AWS account, IAM user or role, assumed-role session, or federated user. Do not specify a service principal, IAM group, organization, or organizational unit in this field.
+- `GranteeServicePrincipal` for an AWS service. Require `Constraints.SourceArn` for the specific source resource and exactly one of `RetiringPrincipal` or `RetiringServicePrincipal`. An encryption context constraint does not replace `SourceArn`.
 
 ## Debugging `AccessDenied` (fast path)
 
@@ -396,7 +387,7 @@ When you see `AccessDenied`:
    - trust policy allows assume
    - permissions allow the API call
    - resource policy (if any) allows the caller principal
-5. For KMS: verify key policy + IAM + grant constraints
+5. For KMS, verify the key policy, IAM delegation, and grants. Compare the request's encryption context with policy conditions and grant constraints.
 
 Useful commands:
 
@@ -404,4 +395,3 @@ Useful commands:
 aws sts get-caller-identity
 aws iam simulate-principal-policy --policy-source-arn "$ROLE_ARN" --action-names "s3:GetObject" --resource-arns "$RESOURCE_ARN"
 ```
-
