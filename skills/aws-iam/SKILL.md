@@ -1,6 +1,6 @@
 ---
 name: aws-iam
-description: AWS IAM deep-dive skill - principal types, policy evaluation, STS assume role, SCP guardrails, KMS key policies/grants, and AccessDenied debugging. Use when designing AWS authz/authn, cross-account access, or troubleshooting IAM/KMS/SCP AccessDenied errors.
+description: AWS IAM guidance for principal types, policy evaluation, STS role assumption, cross-account trust, SCPs, and KMS key policies, grants, and encryption context. Use for AWS authentication and authorization design or to diagnose AccessDenied and InvalidCiphertextException errors.
 ---
 
 # AWS IAM
@@ -13,7 +13,7 @@ Use this skill when you are working on:
 - Trust policies (`sts:AssumeRole*`) and cross-account access
 - Identity-based vs resource-based policies
 - Permission boundaries, session policies, and Organizations SCPs
-- KMS key policies, grants, and `kms:Decrypt` / `kms:GenerateDataKey` failures
+- AWS KMS key policies, grants, encryption context, and `kms:Decrypt` / `kms:GenerateDataKey` failures
 - Debugging `AccessDenied` in AWS (including cross-account and KMS)
 
 ## What to do (workflow)
@@ -31,8 +31,9 @@ Use this skill when you are working on:
    - validate the trust policy (who can assume)
    - validate the permission policy (what the role can do)
    - validate any resource policy (who can access the target resource)
-6. For KMS:
-   - validate key policy + IAM policy + any grant constraints
+6. For AWS KMS, distinguish authorization from ciphertext validation:
+   - `AccessDenied`: check the key policy, IAM delegation, and grants. Compare the request's encryption context with policy conditions and grant constraints.
+   - `InvalidCiphertextException`: for symmetric encryption, `Decrypt` must supply the exact set of context pairs used by `Encrypt` or `GenerateDataKey`. Names and values are case-sensitive.
 
 ## References
 
