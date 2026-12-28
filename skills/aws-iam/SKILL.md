@@ -33,7 +33,7 @@ Use this skill when you are working on:
    - validate any resource policy (who can access the target resource)
 6. For AWS KMS, distinguish authorization from ciphertext validation:
    - `AccessDenied`: check the key policy, IAM delegation, and grants. Compare the request's encryption context with policy conditions and grant constraints.
-   - `InvalidCiphertextException`: for symmetric encryption, `Decrypt` must supply the exact set of context pairs used by `Encrypt` or `GenerateDataKey`. Names and values are case-sensitive.
+   - `InvalidCiphertextException`: for symmetric encryption, `Decrypt` requires the exact context pairs bound to the current ciphertext, including case. If [`ReEncrypt`](https://docs.aws.amazon.com/kms/latest/APIReference/API_ReEncrypt.html) changed the context, pass its `DestinationEncryptionContext` as `EncryptionContext` to `Decrypt`, not the earlier context from `Encrypt` or `GenerateDataKey`.
 
 ## References
 
